@@ -27,8 +27,10 @@ function publicHttpsLink(value: string) {
   }
 }
 
+/** The first picture of a story. Medium also adds an invisible one that counts readers. */
 function extractImageFromContent(content: string) {
-  const pattern = /<img[^>]+src="([^"]+)"/i;
+  const pattern =
+    /<img[^>]+src="(https:\/\/cdn-images-1\.medium\.com\/[^"]+)"/i;
   const match = pattern.exec(content);
   return match ? publicHttpsLink(match[1]) : "";
 }

@@ -88,3 +88,24 @@ it("recovers from a rejected network action without losing the message", async (
     "A thoughtful project idea."
   );
 });
+it("keeps a half-written message when the form closes, until it is sent", async () => {
+  const first = render(<Letter />);
+  fillForm();
+  first.unmount();
+  const second = render(<Letter />);
+  expect(screen.getByLabelText("Message")).toHaveValue(
+    "A thoughtful project idea."
+  );
+  let resolve!: (value: { ok: boolean; message: string }) => void;
+  action.mockImplementation(() => new Promise((done) => (resolve = done)));
+  fireEvent.submit(
+    screen.getByRole("button", { name: "Send message" }).closest("form")!
+  );
+  await waitFor(() => expect(action).toHaveBeenCalledOnce());
+  // Closed while it is still on its way.
+  second.unmount();
+  resolve({ ok: true, message: "Message sent." });
+  await new Promise((done) => setTimeout(done));
+  render(<Letter />);
+  expect(screen.getByLabelText("Message")).toHaveValue("");
+});

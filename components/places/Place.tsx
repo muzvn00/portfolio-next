@@ -7,7 +7,12 @@ import Menu from "./Menu";
 
 /** A picture taken inside the 3D worlds, wide or tall like the screen. */
 function View({ id }: { id: PlaceId }) {
-  const common = { alt: "", sizes: "100vw", priority: true };
+  const common = {
+    alt: "",
+    sizes: "100vw",
+    loading: "eager",
+    fetchPriority: "high",
+  } as const;
   const wide = getImageProps({
     ...common,
     src: `/images/places/${id}.webp`,

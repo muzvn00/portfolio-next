@@ -7,6 +7,11 @@ import { allowContact } from "../services/contact/contact-rate-limit";
 vi.mock("server-only", () => ({}));
 const delivery = vi.hoisted(() => vi.fn());
 vi.mock("../services/contact/sendMessage", () => ({ default: delivery }));
+const visitor = vi.hoisted(() => ({ ip: "" }));
+vi.mock("next/headers", () => ({
+  headers: async () =>
+    new Headers(visitor.ip ? { "x-nf-client-connection-ip": visitor.ip } : {}),
+}));
 import { submitContact } from "../app/actions/contact";
 function form(email = "hello@example.com") {
   const f = new FormData();
@@ -21,6 +26,7 @@ function form(email = "hello@example.com") {
 }
 beforeEach(() => {
   delivery.mockReset();
+  visitor.ip = "";
 });
 describe("contact validation and delivery", () => {
   it("normalizes strings and refuses file-valued fields", () => {
@@ -93,6 +99,17 @@ describe("contact validation and delivery", () => {
     );
     expect(result.ok).toBe(false);
     expect(result.message).not.toContain("private-provider-secret");
+  });
+  it("stops one visitor who keeps changing the email address", async () => {
+    delivery.mockResolvedValue(undefined);
+    const send = (n: number) =>
+      submitContact({ ok: false, message: "" }, form(`${n}@visitor.example`));
+    visitor.ip = "192.0.2.1";
+    for (let n = 0; n < 10; n++) expect((await send(n)).ok).toBe(true);
+    expect((await send(10)).ok).toBe(false);
+    expect(delivery).toHaveBeenCalledTimes(10);
+    visitor.ip = "192.0.2.2";
+    expect((await send(11)).ok).toBe(true);
   });
   it("limits repeated requests and permits another window", () => {
     const key = "test-rate-limit";

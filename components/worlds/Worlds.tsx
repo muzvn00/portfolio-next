@@ -80,6 +80,8 @@ export default function Worlds() {
   const wanted = useRef<World | null>(null);
   /** How far the wheel has gone, in front of the holes or out of a world. */
   const depth = useRef(0);
+  /** The walk to the phone box, at whose end the receiver is lifted. */
+  const calling = useRef<gsap.core.Tween | null>(null);
 
   const lock = useCallback(() => {
     // Denied when the visitor has just pressed Escape; a click asks again.
@@ -90,6 +92,7 @@ export default function Worlds() {
   }, []);
   /** Leaving a world closes whatever was open in it. */
   const depart = useCallback(() => {
+    calling.current?.kill();
     setFocus(null);
     setTalk(-1);
   }, []);
@@ -105,6 +108,7 @@ export default function Worlds() {
   }, []);
   /** Through a door, either way. */
   const turnAway = useCallback(() => {
+    calling.current?.kill();
     round.current = -1;
     setFocus(null);
     setNear(null);
@@ -278,7 +282,7 @@ export default function Worlds() {
       // The phone box has no room: walk over and pick up.
       rig.goal = phone.stand;
       rig.goalYaw = 0;
-      gsap.delayedCall(1.6, () => view(phone));
+      calling.current = gsap.delayedCall(1.6, () => view(phone));
     },
     [world, talk, visit, enter, view]
   );
@@ -344,7 +348,11 @@ export default function Worlds() {
     return (
       <section className="worlds worlds-plain">
         <h1>Anas Masti</h1>
-        <p>This device cannot draw the 3D worlds, so here are the pages.</p>
+        <p>
+          The 3D worlds could not be loaded. Try again, or read the pages
+          instead.
+        </p>
+        <button onClick={() => window.location.reload()}>Try again</button>
         <Pages />
       </section>
     );

@@ -2,7 +2,7 @@
 // enforce a durable rate limit at the existing delivery service or reverse proxy.
 const attempts = new Map<string, { count: number; expires: number }>();
 const WINDOW = 15 * 60 * 1000;
-export function allowContact(key: string, now = Date.now()): boolean {
+export function allowContact(key: string, now = Date.now(), most = 5): boolean {
   // Each new entry has the same fixed lifetime, so the oldest expires first.
   for (const [id, entry] of attempts) {
     if (entry.expires > now) break;
@@ -10,7 +10,7 @@ export function allowContact(key: string, now = Date.now()): boolean {
   }
   const existing = attempts.get(key);
   if (existing && existing.expires > now) {
-    if (existing.count >= 5) return false;
+    if (existing.count >= most) return false;
     existing.count++;
     return true;
   }

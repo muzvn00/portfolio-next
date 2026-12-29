@@ -122,6 +122,8 @@ export function useControls(
       });
     };
     const wheel = (event: WheelEvent) => {
+      // Ctrl and wheel, or a pinch on a touchpad: the page is being zoomed.
+      if (event.ctrlKey) return;
       if (event.target instanceof Element)
         if (event.target.closest(".worlds-panel, .worlds-remote")) return;
       event.preventDefault();

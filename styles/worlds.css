@@ -774,7 +774,7 @@
   display: block;
   font-size: 14px;
 }
-.worlds-panel :is(input, textarea) {
+.worlds-panel :is(input:not(:where(.sr-only)), textarea) {
   width: 100%;
   min-height: 40px;
   padding: 6px 0;
@@ -922,10 +922,23 @@ noscript .worlds-plain {
   z-index: 30;
   background: #050308;
 }
+.worlds-plain p {
+  margin: 8px 0;
+  font-size: 17px;
+}
 .worlds-plain a {
   color: inherit;
   font-size: 20px;
   line-height: 2.2;
+}
+.worlds.worlds-plain button {
+  min-height: 44px;
+  margin: 16px 0;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--glass-over);
+  font-size: 16px;
+  font-weight: 600;
 }
 @media (orientation: portrait) {
   /* The holes take the other two corners here. */
