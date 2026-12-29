@@ -154,7 +154,7 @@ export function useControls(
         roundRef.current = (roundRef.current + 1) % exhibits.length;
         const next = exhibits[roundRef.current];
         rig.goal = next.stand;
-        rig.goalYaw = -next.yaw;
+        rig.goalYaw = -next.yaw - (next.aside ?? 0);
         rig.looked = 99;
       } else if (skyRef.current) go("gate");
       else visit(tourRef.current + 1);

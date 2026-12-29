@@ -29,6 +29,7 @@ export function Tunnel({ from, to }: { from: End; to: End }) {
   const uniforms = useMemo(
     () => ({
       uTime: { value: 0 },
+      uGrain: air.uGrain,
       uMix: { value: 0 },
       uExit: { value: 0 },
       uRush: { value: 0 },

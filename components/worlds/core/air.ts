@@ -1,5 +1,37 @@
-import { Color, Vector2, Vector3 } from "three";
+import {
+  Color,
+  DataTexture,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  RedFormat,
+  RepeatWrapping,
+  Vector2,
+  Vector3,
+} from "three";
+import { seeded } from "../../audio/synth";
 import type { World } from "../../../lib/catalog/world";
+
+/**
+ * Random dots, one for each corner of the noise below. Reading them costs a
+ * quarter of working them out, and from afar the smaller copies melt into one
+ * tone, where numbers worked out for each pixel would only glitter.
+ */
+function makeGrain() {
+  const size = 256;
+  const random = seeded(11);
+  const grain = new DataTexture(
+    Uint8Array.from({ length: size * size }, () => random() * 256),
+    size,
+    size,
+    RedFormat
+  );
+  grain.wrapS = grain.wrapT = RepeatWrapping;
+  grain.magFilter = LinearFilter;
+  grain.minFilter = LinearMipmapLinearFilter;
+  grain.generateMipmaps = true;
+  grain.needsUpdate = true;
+  return grain;
+}
 
 /**
  * Uniforms every material in a world shares: one clock, one wind, one sky and
@@ -7,6 +39,7 @@ import type { World } from "../../../lib/catalog/world";
  */
 export const air = {
   uTime: { value: 0 },
+  uGrain: { value: makeGrain() },
   /** Pointer on the ground: x, z and how strongly it is felt. */
   uTouch: { value: new Vector3(0, 0, 0) },
   uTouchColor: { value: new Color() },
@@ -81,8 +114,11 @@ export function setAir(world: World) {
 }
 
 export const noiseGLSL = `
+uniform sampler2D uGrain;
 float hash21(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-float noise2(vec2 p) {
+float noise2(vec2 p) { vec2 i = floor(p), f = p - i; return texture2D(uGrain, (i + f * f * (3. - 2. * f) + .5) / 256.).r; }
+// The same worked out in full, for slopes: a picture is too coarse for those.
+float exact2(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(hash21(i), hash21(i + vec2(1, 0)), f.x), mix(hash21(i + vec2(0, 1)), hash21(i + vec2(1, 1)), f.x), f.y);
 }

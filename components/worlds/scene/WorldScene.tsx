@@ -137,7 +137,7 @@ export default function WorldScene({
   });
 
   return (
-    <Warm filmed={!isWeak()} onWarm={() => (warm.current = true)}>
+    <Warm onWarm={() => (warm.current = true)}>
       <Explorer
         world={world}
         place={place}

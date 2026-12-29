@@ -40,12 +40,9 @@ function pictures(group: Group) {
  * of a world would freeze the wormhole for two seconds.
  */
 export default function Warm({
-  filmed,
   onWarm,
   children,
 }: {
-  /** Whether the scene is drawn into a buffer, which changes its shaders. */
-  filmed: boolean;
   onWarm: () => void;
   children: ReactNode;
 }) {
@@ -61,7 +58,7 @@ export default function Warm({
       // Only now is everybody here, with the lights and the sky they will have.
       world.visible = true;
       const film = new WebGLRenderTarget(1, 1, { type: HalfFloatType });
-      gl.setRenderTarget(filmed ? film : null);
+      gl.setRenderTarget(film);
       const compiled = gl.compileAsync(scene, camera);
       gl.setRenderTarget(null);
       film.dispose();
