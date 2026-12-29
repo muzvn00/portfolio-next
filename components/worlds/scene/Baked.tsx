@@ -64,9 +64,9 @@ export function fetchRoom(id: string) {
 const vertexShader = `
 attribute vec2 uv1;
 uniform float uTime, uSway;
-varying vec2 vUv; varying vec3 vWorld; varying vec3 vNormalW;
+varying vec2 vUv; varying vec3 vWorld;
 void main() {
-  vUv = uv; vNormalW = normal;
+  vUv = uv;
   vec3 p = position;
   if (uSway > 0.) {
     // uv1.x says how far the wind may push, uv1.y keeps neighbours out of step.
@@ -83,8 +83,15 @@ void main() {
 const fragmentShader = `
 uniform sampler2D uMap; uniform float uTime, uGround, uSway;
 uniform vec3 uTouch, uTouchColor, uLift;
-varying vec2 vUv; varying vec3 vWorld; varying vec3 vNormalW;
+varying vec2 vUv; varying vec3 vWorld;
 ${noiseGLSL}${skyGLSL}${hazeGLSL}
+// Which way a surface faces. Leaning a little to one side, because walls and
+// columns often stand at exactly 45 degrees, and there every pixel would choose
+// anew in every frame.
+vec2 along(vec3 p) {
+  vec3 n = abs(cross(dFdx(p), dFdy(p))) * vec3(1., 1.12, .89);
+  return n.y > n.x && n.y > n.z ? p.xz : n.x > n.z ? p.zy : p.xy;
+}
 #ifdef TILES
 float star(vec2 q, float r) { q = abs(q); return min(max(q.x, q.y) - r, (q.x + q.y) * .7071 - r); }
 // The eight-pointed stars of scripts/worlds/medina.py, with a soft edge one pixel wide.
@@ -119,16 +126,12 @@ void main() {
   float far = distance(vWorld, cameraPosition);
 #ifdef TILES
   // The bake holds the light on grey; the stars are cut here, crisp at any distance.
-  vec3 side = abs(cross(dFdx(vWorld), dFdy(vWorld)));
-  vec2 s = side.y > side.x && side.y > side.z ? vWorld.xz : side.x > side.z ? vWorld.zy : vWorld.xy;
-  c *= 2. * zellige(s * 3.6);
+  c *= 2. * zellige(along(vWorld) * 3.6);
 #endif
-#if !defined(WEAK) && !defined(TILES)
+#ifndef TILES
   // Up close a texel is as big as a coin, so plaster, stone and wood get their grain here.
   if (uSway == 0. && far < 13. && bright < 1.) {
-    vec3 n = abs(cross(dFdx(vWorld), dFdy(vWorld)));
-    vec2 s = n.y > n.x && n.y > n.z ? vWorld.xz : n.x > n.z ? vWorld.zy : vWorld.xy;
-    vec2 lean = vec2(.45, -.5);
+    vec2 s = along(vWorld), lean = vec2(.45, -.5);
     float relief = noise2(s * 52.) - noise2(s * 52. + lean) + 1.3 * (noise2(s * 15. + 9.) - noise2(s * 15. + 9. + lean * .6));
     c *= 1. + relief * .2 * smoothstep(13., 3., far);
   }
@@ -137,9 +140,6 @@ void main() {
   float near = length(vWorld.xz - uTouch.xy);
   float pool = uTouch.z * exp(-near * near * .16) * exp(-vWorld.y * .22);
   c *= 1. + uTouchColor * pool * 1.5;
-#ifdef WEAK
-  if (uGround > 0. && far < 22.) c *= 1. + (noise2(vWorld.xz * 34.) - .5) * .34 / (1. + far * far * .004);
-#else
   if (uGround > 0.) {
     float close = 1. / (1. + far * far * .004);
     c *= 1. + (noise2(vWorld.xz * 34.) - .5) * .34 * close + (noise2(vWorld.xz * 9.) - .5) * .14;
@@ -147,13 +147,12 @@ void main() {
     vec2 cell = floor(vWorld.xz * 46.); float grain = hash21(cell);
     vec3 eye = normalize(cameraPosition - vWorld);
     float flash = pow(max(0., sin(grain * 600. + dot(eye, vec3(37., 61., 43.)) * (4. + grain * 5.) + uTime * .25)), 60.);
-    c += step(.965, grain) * flash * close * bright * vec3(5., 3.6, 2.8) * (1. + pool * 3.);
+    c += step(.965, grain) * flash * close * bright * vec3(5., 3.6, 2.8) * (1. + pool * 3.) * smoothstep(.9, .3, max(fwidth(vWorld.x), fwidth(vWorld.z)) * 46.);
     // Sand smoking along the crests.
     vec2 q = vec2(vWorld.x * .10 + vWorld.z * .16, vWorld.z * .75 - vWorld.x * .5);
     float sheet = fbm2(q + vec2(-uTime * .85, uTime * .12)) * noise2(vWorld.xz * .06 + uTime * .05);
     c += c * smoothstep(.22, .55, sheet) * vec3(.55, .38, .34);
   }
-#endif
   gl_FragColor = vec4(hazed(c, vWorld), 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -190,7 +189,7 @@ export default function Baked({
       new ShaderMaterial({
         vertexShader,
         fragmentShader,
-        defines: { ...(isWeak() && { WEAK: "" }), ...(tiles && { TILES: "" }) },
+        defines: tiles ? { TILES: "" } : {},
         side: sway ? DoubleSide : FrontSide,
         uniforms: {
           ...air,
@@ -213,7 +212,7 @@ export default function Baked({
     void queued(async () => {
       if (!current) return;
       // The shader undoes the picture's own curve, see scripts/worlds/bake.py.
-      const picture = await pack(gl, map, isWeak() ? 2 : 8);
+      const picture = await pack(gl, map, isWeak() ? 4 : 8);
       if (!current) return picture.dispose();
       uMap.value = picture;
       own.visible = true;

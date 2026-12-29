@@ -1,29 +1,39 @@
-import { isLimitedDevice } from "./device-performance";
+import { quality } from "./quality";
 
-/** Graphics that live inside the processor or a phone, and the old small cards. */
-const small =
-  /swiftshader|llvmpipe|basic render|intel|mali|adreno|powervr|videocore|radeon\(tm\) graphics|radeon (hd|r[2-7]|vega \d+) |geforce (gt |mx|[4-9]\d{2}m?\b)/i;
+/** Drawing without a graphics card at all. */
+const none = /swiftshader|llvmpipe|softpipe|basic render/i;
 let weak: boolean | undefined;
 
-/**
- * Whether to draw the light version: fewer steps, smaller pictures, no film.
- * Asks for the name of the graphics card once, because an old i5 with eight
- * gigabytes says nothing else that gives it away.
- */
-export function isWeak() {
-  if (weak !== undefined) return weak;
-  weak = isLimitedDevice();
-  if (weak) return weak;
+/** Little memory to keep large pictures in: phones, and very small computers. */
+function isSmall() {
+  const { hardwareConcurrency, deviceMemory } = navigator as Navigator & {
+    deviceMemory?: number;
+  };
+  return (
+    (hardwareConcurrency > 0 && hardwareConcurrency <= 2) ||
+    (!!deviceMemory && deviceMemory <= 4) ||
+    matchMedia("(pointer: coarse) and (hover: none)").matches
+  );
+}
+
+function hasNoCard() {
   const gl = document.createElement("canvas").getContext("webgl2");
-  if (!gl) return (weak = true);
+  if (!gl) return true;
   const names = gl.getExtension("WEBGL_debug_renderer_info");
   const name = String(
     gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER)
   );
-  // The Arc cards are the one Intel family that is not small.
-  weak =
-    (small.test(name) && !/\barc\b/i.test(name)) ||
-    (/apple gpu/i.test(name) && matchMedia("(pointer: coarse)").matches);
   gl.getExtension("WEBGL_lose_context")?.loseContext();
-  return weak;
+  return none.test(name);
+}
+
+/**
+ * Whether a world should use its smaller pictures and shorter shaders. The name
+ * of a graphics card says little about its speed, and a laptop with two of them
+ * often names the one it does not use. The gate has already shown how fast this
+ * one is by the time a world is chosen, so that is what counts. How large the
+ * picture is drawn is decided apart from this, see quality.ts.
+ */
+export function isWeak() {
+  return (weak ??= isSmall() || quality.share.still < 0.7 || hasNoCard());
 }

@@ -17,6 +17,8 @@ export type Exhibit = {
   pitch?: number;
   /** Seen from this much to the side, past the columns in front of it. */
   slant?: number;
+  /** The same for the eye behind a visitor who is walked up to it. */
+  aside?: number;
   size: readonly [width: number, height: number];
   /** Where one stands to use it, and how close that has to be. */
   stand: Spot;
@@ -232,6 +234,14 @@ export const rooms: Record<string, Room> = {
           [1.75, 1.75]
         )
       )
+      // Beside the easels the eye looks from the door instead of through them.
+      .map((frame): Exhibit => {
+        const aside =
+          frame.yaw && frame.at[2] === easels[0][2]
+            ? -0.5 * Math.sign(frame.yaw)
+            : 0;
+        return { ...frame, slant: aside, aside };
+      })
       .concat(
         // The earlier portfolios stand on easels in the aisle, apart from the projects.
         archivedPortfolios.map(({ id, name }, index) =>

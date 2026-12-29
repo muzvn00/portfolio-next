@@ -116,14 +116,19 @@ function Sheet({
         <meshBasicMaterial
           map={texture}
           color="#e6b98c"
-          polygonOffset
+          // A page lies on its book. A framed sheet has room behind it, and
+          // pulling it forward would let it cut through the frame's edge.
+          polygonOffset={!!pitch}
           polygonOffsetFactor={-2}
         />
       </mesh>
     </group>
   );
 }
-/** Frames keep their paper a little behind the wood. */
+/**
+ * Frames keep their paper a little behind the wood, but in front of the black
+ * bottom of it: seen as a line thinner than a pixel, that would crawl.
+ */
 const behind = (exhibit: Exhibit, by: number): Exhibit => ({
   ...exhibit,
   at: [
@@ -306,7 +311,7 @@ export const Plaques = () =>
   plaques.map((plaque) => (
     <Sheet
       key={plaque.id}
-      exhibit={behind(plaque, 0.055)}
+      exhibit={behind(plaque, 0.03)}
       draw={drawings[plaque.id]}
     />
   ));
@@ -330,7 +335,8 @@ export const Gallery = () => (
     {rooms.projects.exhibits.map((frame, index) => (
       <Sheet
         key={frame.id}
-        exhibit={behind(frame, 0.055)}
+        // On an easel it leans against the board instead.
+        exhibit={behind(frame, frame.size[0] > 1 ? 0.03 : 0.085)}
         draw={gallery[index]}
       />
     ))}
