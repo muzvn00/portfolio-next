@@ -33,3 +33,16 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Install a browser
+        run: npx playwright install --with-deps chromium
+
+      # Entering a world needs a graphics card, so run those tests
+      # locally before a release: npm run test:e2e
+      - name: Test in the browser
+        run: |
+          npm start &
+          npx playwright test --grep-invert @gpu
+        env:
+          CONTACT_API_URL: http://delivery-disabled.invalid/
+          CONTACT_API_KEY: ci
