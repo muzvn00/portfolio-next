@@ -16,9 +16,8 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Anas Galaxy",
-    title: "Anas Galaxy",
-    description:
-      "Two worlds. One curious mind. Explore the work of Anas Masti, also known as Muzvn00.",
+    // Each page's own address, title and description are used here as well.
+    url: "./",
   },
   twitter: { card: "summary_large_image", creator: "@muzvn00" },
 };
