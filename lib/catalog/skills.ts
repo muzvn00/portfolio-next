@@ -1,9 +1,7 @@
 export const capabilities = [
   {
     id: "frontend",
-    number: "01",
     title: "Frontend engineering",
-    subtitle: "Interfaces with intent.",
     description:
       "Responsive web experiences, reusable components and state that stays predictable as a product grows.",
     technologies: [
@@ -18,9 +16,7 @@ export const capabilities = [
   },
   {
     id: "backend",
-    number: "02",
     title: "Backend & data",
-    subtitle: "The foundations underneath.",
     description:
       "APIs and data-backed applications, connected to clear, useful interfaces.",
     technologies: ["Node.js", "Express", "MongoDB", "PostgreSQL", "MySQL"],
@@ -28,9 +24,7 @@ export const capabilities = [
   },
   {
     id: "mobile",
-    number: "03",
     title: "Mobile development",
-    subtitle: "Built for the everyday.",
     description:
       "Mobile experiences with local persistence, device capabilities and thoughtful permission fallbacks.",
     technologies: [
@@ -43,9 +37,7 @@ export const capabilities = [
   },
   {
     id: "tools",
-    number: "04",
     title: "Libraries & developer tools",
-    subtitle: "Make the next build better.",
     description:
       "Focused libraries, editor tooling and repeatable local workflows that help other developers build.",
     technologies: [
@@ -59,9 +51,7 @@ export const capabilities = [
   },
   {
     id: "quality",
-    number: "05",
     title: "Quality & delivery",
-    subtitle: "Confidence before release.",
     description:
       "Automated checks, maintainable workflows and collaboration throughout the development cycle.",
     technologies: [
@@ -76,9 +66,7 @@ export const capabilities = [
   },
   {
     id: "design",
-    number: "06",
     title: "Design & supporting tools",
-    subtitle: "Care in the details.",
     description:
       "Design collaboration and the supporting tools that turn an idea into a usable experience.",
     technologies: [
@@ -92,9 +80,7 @@ export const capabilities = [
   },
   {
     id: "ai",
-    number: "07",
     title: "AI workflows",
-    subtitle: "Retrieval and orchestration.",
     description:
       "Retrieval-augmented generation and multi-step workflows with LangGraph.",
     technologies: [
