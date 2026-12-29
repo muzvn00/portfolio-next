@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 // undefined is loading, null is unavailable, and [] is a successful empty feed.
 export function useFeed<T>(url: string, field: string, initial?: T[] | null) {
   const [state, setState] = useState<T[] | null>();
-  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (initial !== undefined) return;
     const controller = new AbortController();
@@ -20,10 +19,6 @@ export function useFeed<T>(url: string, field: string, initial?: T[] | null) {
     }
     void load();
     return () => controller.abort();
-  }, [url, field, initial, attempt]);
-  function retry() {
-    setState(undefined);
-    setAttempt((n) => n + 1);
-  }
-  return { items: initial === undefined ? state : initial, retry };
+  }, [url, field, initial]);
+  return { items: initial === undefined ? state : initial };
 }

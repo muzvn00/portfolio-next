@@ -11,7 +11,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "assets:prepare": "node scripts/prepare-assets.mjs && node scripts/prepare-wordmark.mjs",
+    "assets:prepare": "node scripts/prepare-assets.mjs",
     "format": "prettier . --write"
   },
   "dependencies": {
@@ -40,8 +40,6 @@
     "eslint": "9.39.2",
     "eslint-config-next": "16.4.6",
     "jsdom": "27.4.0",
-    "lighthouse": "13.6.0",
-    "opentype.js": "2.0.0",
     "postcss": "8.5.33",
     "prettier": "3.6.2",
     "sharp": "0.35.5",

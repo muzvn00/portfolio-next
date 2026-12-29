@@ -150,23 +150,8 @@ function openTake(kind: ChestKind, rate: number) {
   return take;
 }
 
-function hoverTake(kind: ChestKind, rate: number) {
-  const take = new Take(rate, 1, seeded(kind.charCodeAt(1)));
-  const notes = reward[kind];
-  take.chime(0, notes[notes.length - 2], 0.5, 0.45, -0.2);
-  take.chime(0.07, notes[notes.length - 1], 0.4, 0.5, 0.2);
-  return take;
-}
-
 /** The chest rattles, the latch snaps, the lid creaks open and the reward rings out. */
 export function playChestOpen(kind: ChestKind) {
   const m = audio(true);
   if (m) play(m, "open:" + kind, () => openTake(kind, m.ctx.sampleRate));
-}
-
-/** A soft chime when a chest is pointed at. Silent until the visitor has clicked once. */
-export function playChestHover(kind: ChestKind) {
-  const m = audio(false);
-  if (m)
-    play(m, "hover:" + kind, () => hoverTake(kind, m.ctx.sampleRate), 0.18);
 }
