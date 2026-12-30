@@ -3,7 +3,10 @@ import Image from "next/image";
 import { Out } from "../../components/places/Out";
 import Place from "../../components/places/Place";
 import { archivedPortfolios } from "../../lib/catalog/archive";
-import { categories, projects, type Project } from "../../lib/catalog/projects";
+import type { Project } from "../../lib/catalog/content";
+import { categories } from "../../lib/catalog/projects";
+import { getContent } from "../../services/content/getContent";
+export const revalidate = 300;
 export const metadata: Metadata = {
   title: "Projects",
   description:
@@ -13,13 +16,13 @@ export const metadata: Metadata = {
 
 /** A lit doorway with the project's own mark in it. Company work has none. */
 function Door({ project }: { project: Project }) {
-  if (project.category === "Career") return null;
+  if (project.category === "Career" || !project.image) return null;
   if (project.category === "Games")
     return (
       <Image
         className="project-poster"
         src={project.image}
-        alt={project.imageAlt}
+        alt={project.imageAlt ?? ""}
         width={960}
         height={540}
         sizes="(max-width: 800px) 90vw, 560px"
@@ -32,7 +35,12 @@ function Door({ project }: { project: Project }) {
   );
 }
 
-export default function ProjectsPage() {
+export default async function ProjectsPage() {
+  const { projects } = await getContent();
+  const used = projects.map(({ category }) => category);
+  const shelves = [...new Set([...categories, ...used])].filter((category) =>
+    used.includes(category)
+  );
   return (
     <Place
       id="projects"
@@ -43,7 +51,7 @@ export default function ProjectsPage() {
         </p>
       }
     >
-      {categories.map((category) => (
+      {shelves.map((category) => (
         <section
           key={category}
           className="shelf"

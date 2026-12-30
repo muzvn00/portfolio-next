@@ -3,45 +3,13 @@ import Image from "next/image";
 import { motion } from "motion/react";
 import { FiArrowUpRight, FiX } from "react-icons/fi";
 import { archivedPortfolios } from "../../../lib/catalog/archive";
-import { projects } from "../../../lib/catalog/projects";
-import { capabilities } from "../../../lib/catalog/skills";
+import type { Link } from "../../../lib/catalog/content";
 import { videos as featured } from "../../../lib/catalog/videos";
 import type { MediumPost } from "../../../lib/feeds/medium";
 import type { GameplayVideo } from "../../../lib/feeds/youtube";
 import { useContactMessage } from "../../contact/useContactMessage";
 import { rig } from "../core/rig";
-
-type Link = { label: string; href: string };
-const about: Record<string, { title: string; text: string; links: Link[] }> = {
-  anas: {
-    title: "Anas Masti",
-    text: "Full-stack JavaScript engineer in Casablanca, Morocco. He builds web and mobile apps, and the tools other developers build with.",
-    links: [
-      { label: "LinkedIn", href: "https://www.linkedin.com/in/anasmasti/" },
-      { label: "GitHub", href: "https://github.com/muzvn00" },
-    ],
-  },
-  angular: {
-    title: "Angular contributor",
-    text: "Anas contributes to Angular, and writes libraries for it: Searchivo for search and Extra Pipe for templates.",
-    links: [{ label: "GitHub", href: "https://github.com/muzvn00" }],
-  },
-  yovi: {
-    title: "Yovi Labs",
-    text: "The workshop where his open-source libraries and developer tools live. Everything is there to read, use and improve.",
-    links: [{ label: "Yovi Labs", href: "https://github.com/yovi-labs" }],
-  },
-  casablanca: {
-    title: "Casablanca",
-    text: "Where he lives and works: a port city on the Atlantic, at 33.57° north and 7.59° west.",
-    links: [],
-  },
-  muzvn00: {
-    title: "Muzvn00",
-    text: "The same person, after hours. Muzvn00 plays games and records them. His world is behind the second black hole.",
-    links: [{ label: "X", href: "https://x.com/muzvn00" }],
-  },
-};
+import { content } from "../model/rooms";
 
 const Links = ({ links }: { links: Link[] }) =>
   links.length > 0 && (
@@ -234,12 +202,15 @@ export default function Panel({
       />
     );
   const letter = exhibit === "letter" || exhibit === "phone";
-  const plaque = place === "about" ? about[exhibit] : undefined;
+  const plaque =
+    place === "about" && content.about.find(({ id }) => id === exhibit);
   const project =
     place === "projects" &&
-    [...projects, ...archivedPortfolios].find(({ id }) => id === exhibit);
+    [...content.projects, ...archivedPortfolios].find(
+      ({ id }) => id === exhibit
+    );
   const skill =
-    place === "skills" && capabilities.find(({ id }) => id === exhibit);
+    place === "skills" && content.skills.find(({ id }) => id === exhibit);
   const post = place === "writing" ? posts[+exhibit] : undefined;
   return (
     <motion.section

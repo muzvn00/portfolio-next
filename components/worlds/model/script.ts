@@ -1,6 +1,5 @@
-import { projects } from "../../../lib/catalog/projects";
-import { capabilities } from "../../../lib/catalog/skills";
 import type { World } from "../../../lib/catalog/world";
+import { houses, towers } from "./villages";
 
 /** What a reply leads to: another line, or something that happens. */
 type Reply = { say: string; to: string } | { say: string; act: Act };
@@ -51,7 +50,7 @@ export const talks: Record<World, Record<string, Record<string, Line>>> = {
     },
     projects: {
       hello: {
-        say: `${projects.length} towers, one for every project. No lift. Anas said he would add one “in the next release”.`,
+        say: `${towers.length} towers, all full of projects. No lift. Anas said he would add one “in the next release”.`,
         replies: [
           { say: "What did he build?", to: "what" },
           { say: "When is the next release?", to: "release" },
@@ -82,7 +81,7 @@ export const talks: Record<World, Record<string, Record<string, Line>>> = {
     },
     skills: {
       hello: {
-        say: `${capabilities.length} houses, ${capabilities.length} crafts, ${capabilities.length} chests. And one me, guarding all of it with a lantern and good vibes.`,
+        say: `${houses.length} houses full of crafts, and a chest for each of them. And one me, guarding all of it with a lantern and good vibes.`,
         replies: [
           { say: "May I open the chests?", to: "open" },
           { say: "What if I were a thief?", to: "thief" },

@@ -1,3 +1,6 @@
+import type { Project } from "./content";
+
+/** The shelves of the projects page, in order. Other categories come after. */
 export const categories = [
   "Libraries",
   "Developer Tools",
@@ -5,17 +8,6 @@ export const categories = [
   "Games",
   "Career",
 ] as const;
-export type Category = (typeof categories)[number];
-export type Project = {
-  id: string;
-  name: string;
-  category: Category;
-  description: string;
-  technologies: string[];
-  image: string;
-  imageAlt: string;
-  links: { label: string; href: string }[];
-};
 export const projects: Project[] = [
   {
     id: "searchivo",

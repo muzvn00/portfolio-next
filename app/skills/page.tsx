@@ -2,27 +2,29 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Place from "../../components/places/Place";
 import SkillDemo from "../../components/skills/SkillDemo";
-import { projects } from "../../lib/catalog/projects";
-import { capabilities } from "../../lib/catalog/skills";
+import { getContent } from "../../services/content/getContent";
+export const revalidate = 300;
 export const metadata: Metadata = {
   title: "Skills",
   description:
     "Frontend, backend, mobile, developer tools, quality, design and AI workflows, with the projects behind them.",
   alternates: { canonical: "/skills" },
 };
-export default function SkillsPage() {
+export default async function SkillsPage() {
+  const { skills, projects } = await getContent();
   return (
     <Place
       id="skills"
       intro={
         <p className="place-lead">
-          Seven kinds of work, most with the projects behind them. Three you can
-          try right here.
+          What I work with, and the projects behind it. Some of it you can try
+          right here.
         </p>
       }
     >
-      {capabilities.map(
-        ({ id, title, description, technologies, projects: used }) => (
+      {skills.map(({ id, title, description, technologies, projects: ids }) => {
+        const used = projects.filter((project) => ids.includes(project.id));
+        return (
           <section
             key={id}
             id={id}
@@ -41,20 +43,20 @@ export default function SkillsPage() {
                 <p className="quiet">
                   Used in{" "}
                   {used.map((project, index) => (
-                    <span key={project}>
+                    <span key={project.id}>
                       {index > 0 && ", "}
-                      <Link href={`/projects#${project}`}>
-                        {projects.find((each) => each.id === project)!.name}
+                      <Link href={`/projects#${project.id}`}>
+                        {project.name}
                       </Link>
                     </span>
                   ))}
                 </p>
               )}
-              <SkillDemo id={id} />
+              <SkillDemo id={id} projects={projects} />
             </div>
           </section>
-        )
-      )}
+        );
+      })}
     </Place>
   );
 }

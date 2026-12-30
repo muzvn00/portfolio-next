@@ -1,4 +1,4 @@
-import type { SkillId } from "../../lib/catalog/skills";
+import type { ChestId } from "../../lib/catalog/content";
 
 export const chestKinds = [
   "moon",
@@ -9,7 +9,7 @@ export const chestKinds = [
 ] as const;
 export type ChestKind = (typeof chestKinds)[number];
 
-export const chestKind: Record<SkillId, ChestKind> = {
+export const chestKind: Record<ChestId, ChestKind> = {
   frontend: "astral",
   backend: "star",
   mobile: "moon",
