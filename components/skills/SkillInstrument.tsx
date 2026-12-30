@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import type { Project } from "../../lib/catalog/content";
 import { FiArrowUpRight, FiNavigation, FiSearch } from "react-icons/fi";
 import {
   demoCities,
@@ -36,10 +37,10 @@ export const demos = {
   },
 } as const;
 
-function SearchDemo() {
+function SearchDemo({ projects }: { projects: Project[] }) {
   const [query, setQuery] = useState("angluar");
   const [allowTypos, setAllowTypos] = useState(true);
-  const results = searchPortfolio(query, allowTypos);
+  const results = searchPortfolio(projects, query, allowTypos);
   return (
     <div className="demo-controls">
       <label className="demo-field">
@@ -210,7 +211,13 @@ const instruments = {
   tools: SlugDemo,
 };
 
-export default function SkillInstrument({ id }: { id: DemoId }) {
+export default function SkillInstrument({
+  id,
+  projects,
+}: {
+  id: DemoId;
+  projects: Project[];
+}) {
   const Instrument = instruments[id];
-  return <Instrument />;
+  return <Instrument projects={projects} />;
 }

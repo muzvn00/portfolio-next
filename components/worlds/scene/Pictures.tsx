@@ -1,9 +1,16 @@
 import { useEffect, useMemo } from "react";
 import { CanvasTexture, SRGBColorSpace } from "three";
 import { archivedPortfolios } from "../../../lib/catalog/archive";
-import { projects } from "../../../lib/catalog/projects";
+import type { About } from "../../../lib/catalog/content";
 import type { MediumPost } from "../../../lib/feeds/medium";
-import { easels, lecterns, plaques, rooms, type Exhibit } from "../model/rooms";
+import {
+  bare,
+  content,
+  easels,
+  lecterns,
+  rooms,
+  type Exhibit,
+} from "../model/rooms";
 
 type Draw = (
   c: CanvasRenderingContext2D,
@@ -15,6 +22,8 @@ const ink = "#2b1a12";
 
 function load(source: string) {
   const image = new Image();
+  // A picture from elsewhere may only be drawn when its owner allows it.
+  image.crossOrigin = "anonymous";
   image.src = source;
   return image.decode().then(() => image);
 }
@@ -36,12 +45,17 @@ function write(
   x: number,
   y: number,
   width: number,
-  line: number
+  line: number,
+  most = Infinity
 ) {
   let row = "";
   for (const word of text.split(" ")) {
     const longer = row ? `${row} ${word}` : word;
     if (c.measureText(longer).width > width && row) {
+      if (!--most) {
+        row += "…";
+        break;
+      }
       c.fillText(row, x, y);
       y += line;
       row = word;
@@ -163,20 +177,26 @@ const title = (
   c.letterSpacing = "0px";
 };
 
-/** What hangs in the house of About: only what is true, one thing a frame. */
-const drawings: Record<string, Draw> = {
-  anas(c, w, h) {
+type Print = (
+  c: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  part: About
+) => void;
+/** Drawn by hand for what was there first. Any other row gets `print`. */
+const drawings: Record<string, Print> = {
+  anas(c, w, h, { title: name, lines }) {
     line(c, w, h, "#b4602c");
-    title(c, "Anas Masti", w * 0.085, h * 0.42, w * 0.152);
+    title(c, name, w * 0.085, h * 0.42, w * 0.152);
     c.font = `600 ${w * 0.041}px ${face}`;
-    c.fillText("Full-stack JavaScript engineer", w * 0.092, h * 0.62);
+    c.fillText(lines[0] ?? "", w * 0.092, h * 0.62);
     c.font = `400 ${w * 0.033}px ${face}`;
-    c.fillText("Casablanca, Morocco", w * 0.092, h * 0.83);
+    c.fillText(lines[1] ?? "", w * 0.092, h * 0.83);
     c.textAlign = "right";
-    c.fillText("Web, mobile, developer tools", w * 0.91, h * 0.83);
+    c.fillText(lines[2] ?? "", w * 0.91, h * 0.83);
     c.textAlign = "left";
   },
-  angular(c, w, h) {
+  angular(c, w, h, { title: name, lines }) {
     line(c, w, h, "#b02a5c");
     const at = (points: number[][], k: number) => {
       c.beginPath();
@@ -225,30 +245,16 @@ const drawings: Record<string, Draw> = {
       k
     );
     c.fillStyle = ink;
-    title(c, "Angular", w * 0.42, h * 0.42, w * 0.128);
-    title(c, "contributor", w * 0.42, h * 0.62, w * 0.084);
+    const [first, ...rest] = name.split(" ");
+    title(c, first, w * 0.42, h * 0.42, w * 0.128);
+    title(c, rest.join(" "), w * 0.42, h * 0.62, w * 0.084);
     c.font = `600 ${w * 0.036}px ${face}`;
-    c.fillText("Anas Masti", w * 0.075, h * 0.87);
+    c.fillText(lines[0] ?? "", w * 0.075, h * 0.87);
     c.textAlign = "right";
-    c.fillText("github.com/muzvn00", w * 0.925, h * 0.87);
+    c.fillText(lines[1] ?? "", w * 0.925, h * 0.87);
     c.textAlign = "left";
   },
-  yovi(c, w, h) {
-    line(c, w, h, "#12705f");
-    title(c, "Yovi Labs", w * 0.08, h * 0.36, w * 0.135);
-    c.font = `400 ${w * 0.048}px ${face}`;
-    write(
-      c,
-      "Open-source libraries and tools that make the next build better",
-      w * 0.085,
-      h * 0.55,
-      w * 0.8,
-      w * 0.065
-    );
-    c.font = `600 ${w * 0.036}px ${face}`;
-    c.fillText("github.com/yovi-labs", w * 0.085, h * 0.87);
-  },
-  casablanca(c, w, h) {
+  casablanca(c, w, h, { title: name, lines }) {
     // The Atlantic on the left, the coast running up to the north east.
     c.fillStyle = "#1c5a6b";
     c.beginPath();
@@ -287,11 +293,11 @@ const drawings: Record<string, Draw> = {
     c.arc(w * 0.485, h * 0.47, w * 0.016, 0, 7);
     c.fill();
     c.fillStyle = ink;
-    title(c, "Casablanca", w * 0.42, h * 0.7, w * 0.098);
+    title(c, name, w * 0.42, h * 0.7, w * 0.098);
     c.font = `600 ${w * 0.036}px ${face}`;
-    c.fillText("33.57° N, 7.59° W", w * 0.425, h * 0.83);
+    c.fillText(lines[0] ?? "", w * 0.425, h * 0.83);
   },
-  muzvn00(c, w, h) {
+  muzvn00(c, w, h, { title: name, lines }) {
     c.fillStyle = "#07131c";
     c.fillRect(0, 0, w, h);
     for (let i = 0; i < 70; i++) {
@@ -300,51 +306,112 @@ const drawings: Record<string, Draw> = {
       c.fillRect(x * w, (((i * 271) % 983) / 983) * h, 2, h * 0.09);
     }
     c.fillStyle = "#dff3fb";
-    title(c, "Muzvn00", w * 0.08, h * 0.48, w * 0.165, 600);
+    title(c, name, w * 0.08, h * 0.48, w * 0.165, 600);
     c.font = `400 ${w * 0.048}px ${face}`;
-    c.fillText("The same person, after hours", w * 0.085, h * 0.66);
+    c.fillText(lines[0] ?? "", w * 0.085, h * 0.66);
     c.font = `600 ${w * 0.036}px ${face}`;
-    c.fillText("Games, rain and a warm TV", w * 0.085, h * 0.87);
+    c.fillText(lines[1] ?? "", w * 0.085, h * 0.87);
   },
 };
-export const Plaques = () =>
-  plaques.map((plaque) => (
-    <Sheet
-      key={plaque.id}
-      exhibit={behind(plaque, 0.03)}
-      draw={drawings[plaque.id]}
-    />
+/** A name, what there is to say about it, and one small line at the bottom. */
+const print: Print = (c, w, h, { title: name, text, lines }) => {
+  line(c, w, h, "#12705f");
+  c.font = `300 ${w * 0.135}px ${face}`;
+  // A long name is written smaller, never over the edge.
+  const most = Math.min(1, (w * 0.8) / c.measureText(name).width);
+  title(c, name, w * 0.08, h * 0.36, w * 0.135 * most);
+  c.font = `400 ${w * 0.048}px ${face}`;
+  write(c, lines[0] ?? text, w * 0.085, h * 0.55, w * 0.8, w * 0.065, 4);
+  c.font = `600 ${w * 0.036}px ${face}`;
+  c.fillText(lines[1] ?? "", w * 0.085, h * 0.87);
+};
+const blank: Draw = () => {};
+const Blanks = ({ room }: { room: string }) =>
+  bare[room].map((frame) => (
+    <Sheet key={frame.id} exhibit={behind(frame, 0.03)} draw={blank} />
   ));
+
+export function Plaques() {
+  const drawn = useMemo(
+    () =>
+      content.about.map(
+        (part): Draw =>
+          (c, w, h) =>
+            (Object.hasOwn(drawings, part.id) ? drawings[part.id] : print)(
+              c,
+              w,
+              h,
+              part
+            )
+      ),
+    []
+  );
+  return (
+    <>
+      {rooms.about.exhibits.map((plaque, index) => (
+        <Sheet
+          key={plaque.id}
+          exhibit={behind(plaque, 0.03)}
+          draw={drawn[index]}
+        />
+      ))}
+      <Blanks room="about" />
+    </>
+  );
+}
 
 const captions: Record<string, string> = {
   Career: "Career, a company I worked with",
   Portfolio: "An earlier portfolio of mine",
 };
-const gallery = [...projects, ...archivedPortfolios].map(
-  ({ image, name, category }): Draw =>
-    async (c, w, h) => {
-      c.font = `600 ${w * 0.062}px ${face}`;
-      write(c, name, w * 0.09, h * 0.86, w * 0.82, w * 0.07);
-      c.font = `400 ${w * 0.042}px ${face}`;
-      c.fillText(captions[category] ?? category, w * 0.09, h * 0.93);
+const portrait =
+  ({
+    image,
+    name,
+    category,
+  }: {
+    image?: string;
+    name: string;
+    category: string;
+  }): Draw =>
+  async (c, w, h) => {
+    c.font = `600 ${w * 0.062}px ${face}`;
+    write(c, name, w * 0.09, h * 0.86, w * 0.82, w * 0.07, 1);
+    c.font = `400 ${w * 0.042}px ${face}`;
+    c.fillText(captions[category] ?? category, w * 0.09, h * 0.93);
+    if (image)
       fit(c, await load(image), [w * 0.14, h * 0.1, w * 0.72, h * 0.62]);
-    }
-);
-export const Gallery = () => (
-  <>
-    {rooms.projects.exhibits.map((frame, index) => (
-      <Sheet
-        key={frame.id}
-        // On an easel it leans against the board instead.
-        exhibit={behind(frame, frame.size[0] > 1 ? 0.03 : 0.085)}
-        draw={gallery[index]}
-      />
-    ))}
-    {easels.map((at) => (
-      <Easel key={at[0]} at={at} />
-    ))}
-  </>
-);
+    // No picture: its first letter, as large as one.
+    else title(c, [...name][0], w * 0.09, h * 0.62, w * 0.6);
+  };
+export function Gallery() {
+  const drawn = useMemo(
+    () =>
+      new Map(
+        [...content.projects, ...archivedPortfolios].map((project) => [
+          project.id,
+          portrait(project),
+        ])
+      ),
+    []
+  );
+  return (
+    <>
+      <Blanks room="projects" />
+      {rooms.projects.exhibits.map((frame) => (
+        <Sheet
+          key={frame.id}
+          // On an easel it leans against the board instead.
+          exhibit={behind(frame, frame.size[0] > 1 ? 0.03 : 0.085)}
+          draw={drawn.get(frame.id)!}
+        />
+      ))}
+      {easels.map((at) => (
+        <Easel key={at[0]} at={at} />
+      ))}
+    </>
+  );
+}
 /** Three legs, a ledge and a frame, in the dark wood of the room's doors. */
 function Easel({ at: [x, y, z] }: { at: Exhibit["at"] }) {
   const wood = <meshStandardMaterial color="#4a2616" roughness={0.75} />;

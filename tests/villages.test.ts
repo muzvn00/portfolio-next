@@ -1,5 +1,6 @@
 import { archivedPortfolios } from "../lib/catalog/archive";
 import { describe, expect, it } from "vitest";
+import { bundled } from "../lib/catalog/content";
 import { projects } from "../lib/catalog/projects";
 import { capabilities } from "../lib/catalog/skills";
 import {
@@ -8,6 +9,8 @@ import {
   entry,
   outdoors,
   roam,
+  bare,
+  furnish,
   rooms,
 } from "../components/worlds/model/rooms";
 import { asLook, clothes, plain, worn } from "../components/worlds/model/look";
@@ -32,6 +35,8 @@ import {
   walk,
   type Solid,
 } from "../components/worlds/model/walking";
+
+furnish(bundled);
 
 const worlds = ["anas", "muzvn00"] as const;
 const far = (a: Spot, b: Spot) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -129,6 +134,36 @@ describe("the desert", () => {
 });
 
 describe("rooms", () => {
+  it("take more rows, fewer rows and other rows", () => {
+    const more = Array.from({ length: 20 }, (_, i) => ({
+      ...projects[0],
+      id: `extra-${i}`,
+    }));
+    furnish({ ...bundled, projects: more });
+    expect(rooms.projects.exhibits).toHaveLength(
+      towers.length + archivedPortfolios.length
+    );
+    expect(bare.projects).toHaveLength(0);
+
+    furnish({
+      projects: projects.slice(0, 2),
+      skills: capabilities.slice(0, 3),
+      about: bundled.about.slice(0, 1),
+    });
+    expect(bare.projects).toHaveLength(towers.length - 2);
+    expect(bare.about).toHaveLength(4);
+    expect(rooms.skills.exhibits).toHaveLength(3);
+    // Every door still opens, on the room itself where it has no row.
+    const inward = doors.anas.filter(({ room }) => room === "projects");
+    expect(inward).toHaveLength(towers.length);
+    expect(inward[1].before).toBe(projects[1].id);
+    expect(inward[2]).toMatchObject({
+      label: "Enter Projects",
+      before: undefined,
+    });
+    furnish(bundled);
+  });
+
   it("exist behind every door, with something to use", () => {
     for (const world of worlds)
       for (const { room } of doors[world])
@@ -170,6 +205,27 @@ describe("rooms", () => {
         );
         expect(nearest, `${id} ${name}`).toBeLessThan(close);
       }
+  });
+
+  it("lead to their first thing without getting stuck on the way", () => {
+    for (const id of ["about", "projects", "skills", "writing"]) {
+      const { stand } = rooms[id].exhibits[0];
+      let at: Spot = entry;
+      for (let i = 0; i < 900 && far(at, stand) > 0.15; i++) {
+        const left = far(at, stand);
+        const [dx, dz] = [stand[0] - at[0], stand[1] - at[1]];
+        const next = roam(
+          rooms[id],
+          at,
+          (dx / left) * 0.03,
+          (dz / left) * 0.03
+        );
+        // Slower than this and the guided walk gives up, see Explorer.tsx.
+        if (far(next, at) < 0.03 * 0.05) break;
+        at = next;
+      }
+      expect(far(at, stand), id).toBeLessThan(0.2);
+    }
   });
 
   it("show the whole catalogue", () => {

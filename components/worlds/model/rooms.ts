@@ -1,9 +1,15 @@
 import { archivedPortfolios } from "../../../lib/catalog/archive";
-import { projects } from "../../../lib/catalog/projects";
-import { capabilities } from "../../../lib/catalog/skills";
+import type { Content } from "../../../lib/catalog/content";
 import { worlds, type World } from "../../../lib/catalog/world";
 import { trinkets, type Secret } from "./secrets";
-import { follow, houses, towers, type Badge, type Spot } from "./villages";
+import {
+  follow,
+  houses,
+  towers,
+  villages,
+  type Badge,
+  type Spot,
+} from "./villages";
 import { inn, settle, type Solid } from "./walking";
 
 /** Something to step up to and use. */
@@ -77,16 +83,21 @@ export const easels: Exhibit["at"][] = [-1.25, 0, 1.25].map((x) => [
   1.5,
   -5.9,
 ]);
-export const plaques = [
-  hung("anas", "Read", [0, 2.75, -10.83], 0, [2.7, 1.9]),
-  hung("angular", "Read", [-4.63, 2.55, -3.3], right, [2.1, 1.5]),
-  hung("yovi", "Read", [4.63, 2.55, -3.3], -right, [2.1, 1.5]),
-  hung("casablanca", "Read", [-4.63, 2.55, -7.7], right, [2.1, 1.5]),
-  hung("muzvn00", "Read", [4.63, 2.55, -7.7], -right, [2.1, 1.5]),
-].map((plaque) => ({
-  ...plaque,
+/** The five frames of About: the far one first, then from the door inward. */
+const frames = (
+  [
+    [[0, 2.75, -10.83], 0, [2.7, 1.9]],
+    [[-4.63, 2.55, -3.3], right, [2.1, 1.5]],
+    [[4.63, 2.55, -3.3], -right, [2.1, 1.5]],
+    [[-4.63, 2.55, -7.7], right, [2.1, 1.5]],
+    [[4.63, 2.55, -7.7], -right, [2.1, 1.5]],
+  ] as const
+).map(([at, yaw, size], index) => ({
+  ...hung(`frame ${index}`, "Read", at, yaw, size),
   // The eye stays between the columns, at the middle of the court.
-  slant: plaque.yaw ? 0.5 * Math.sign((plaque.at[2] + 5.5) * plaque.yaw) : 0,
+  slant: yaw ? 0.5 * Math.sign((at[2] + 5.5) * yaw) : 0,
+  // Beside the far frame, or the way there from the door ends at the basin.
+  ...(!yaw && { stand: [0.9, -9.33] as const }),
 }));
 
 /** Left wall, end wall, right wall: a walk around the gallery. */
@@ -105,7 +116,8 @@ const walls: [x: number, z: number, yaw: number][] = [
   ]),
 ];
 
-export const chests = capabilities.map(({ id, title }, index) => {
+/** The seven stands under the dome, from one side of the door to the other. */
+const stands = Array.from({ length: 7 }, (_, index) => {
   const angle = ((index * 42 - 126) * Math.PI) / 180;
   const at = [
     4.15 * Math.sin(angle),
@@ -113,8 +125,6 @@ export const chests = capabilities.map(({ id, title }, index) => {
     -6.1 - 4.15 * Math.cos(angle),
   ] as const;
   return {
-    id,
-    label: `Open ${title}`,
     at: [at[0], 1.05, at[2]] as const,
     yaw: -angle,
     pitch: 0.28,
@@ -209,7 +219,7 @@ export const rooms: Record<string, Room> = {
     high: 5,
     light: "#ffd9b0",
     shade: "#9a5f48",
-    exhibits: plaques,
+    exhibits: [],
     solids: [
       ...both((side) => [side * 1.95, -3.6, 0, 0, 0.26] as Solid),
       ...both((side) => [side * 1.95, -7.4, 0, 0, 0.26] as Solid),
@@ -224,30 +234,7 @@ export const rooms: Record<string, Room> = {
     high: 8,
     light: "#ffc48a",
     shade: "#9c4a22",
-    exhibits: walls
-      .map(([x, z, yaw], index) =>
-        hung(
-          projects[index].id,
-          `Look at ${projects[index].name}`,
-          [x, 2.55, z],
-          yaw,
-          [1.75, 1.75]
-        )
-      )
-      // Beside the easels the eye looks from the door instead of through them.
-      .map((frame): Exhibit => {
-        const aside =
-          frame.yaw && frame.at[2] === easels[0][2]
-            ? -0.5 * Math.sign(frame.yaw)
-            : 0;
-        return { ...frame, slant: aside, aside };
-      })
-      .concat(
-        // The earlier portfolios stand on easels in the aisle, apart from the projects.
-        archivedPortfolios.map(({ id, name }, index) =>
-          hung(id, `Look at ${name}`, easels[index], 0, [1, 1])
-        )
-      ),
+    exhibits: [],
     solids: [
       bench(0, -9, 1.1),
       pot(-4.3, -0.8),
@@ -261,9 +248,9 @@ export const rooms: Record<string, Room> = {
     high: 6.4,
     light: "#ffcfa0",
     shade: "#8f5436",
-    exhibits: chests,
+    exhibits: [],
     solids: [
-      ...chests.map(({ at }): Solid => [at[0], at[2], 0, 0, 0.9]),
+      ...stands.map(({ at }): Solid => [at[0], at[2], 0, 0, 0.9]),
       pot(2.54, -1.68),
       pot(-2.54, -1.68),
     ],
@@ -418,22 +405,20 @@ export const doors: Record<World, Door[]> = {
   anas: [
     { room: "about", label: "Enter About", at: [6, -9.7], out: 0 },
     { room: "about", label: "Enter About", at: [-3.95, -9.65], out: 0 },
-    ...projects.map(
-      ({ id, name }, index): Door => ({
+    ...towers.map(
+      (tower): Door => ({
         room: "projects",
-        label: `Enter ${name}`,
-        at: front(towers[index], 2.1),
+        label: "Enter Projects",
+        at: front(tower, 2.1),
         out: 0,
-        before: id,
       })
     ),
-    ...capabilities.map(
-      ({ id, title }, index): Door => ({
+    ...houses.map(
+      (house): Door => ({
         room: "skills",
-        label: `Enter ${title}`,
-        at: front(houses[index], 2.3),
+        label: "Enter Skills",
+        at: front(house, 2.3),
         out: 0,
-        before: id,
       })
     ),
     { room: "writing", label: "Enter Writing", at: [5.1, -95.1], out: 0 },
@@ -451,6 +436,66 @@ export const doors: Record<World, Door[]> = {
     },
   ],
 };
+/** What the worlds show, once `furnish` has put it in its places. */
+export const content: Content = { projects: [], skills: [], about: [] };
+/** The frames of a room that nothing hangs in. */
+export const bare: Record<string, Exhibit[]> = { about: [], projects: [] };
+
+/** Beside the easels the eye looks from the door instead of through them. */
+const pictures = walls.map(([x, z, yaw], index): Exhibit => {
+  const aside = yaw && z === easels[0][2] ? -0.5 * Math.sign(yaw) : 0;
+  return {
+    ...hung(`frame ${index}`, "", [x, 2.55, z], yaw, [1.75, 1.75]),
+    slant: aside,
+    aside,
+  };
+});
+
+/**
+ * Puts the rows of the database into the places the houses were built with, in
+ * order. What finds no place is still on the plain pages, and a door with
+ * nothing of its own behind it opens the room all the same.
+ */
+export function furnish({ projects, skills, about }: Content) {
+  Object.assign(content, { projects, skills, about });
+  rooms.about.exhibits = about
+    .slice(0, frames.length)
+    .map(({ id }, index) => ({ ...frames[index], id }));
+  bare.about = frames.slice(about.length);
+  rooms.projects.exhibits = [
+    ...projects.slice(0, pictures.length).map(({ id, name }, index) => ({
+      ...pictures[index],
+      id,
+      label: `Look at ${name}`,
+    })),
+    // The earlier portfolios stand on easels in the aisle, apart from the projects.
+    ...archivedPortfolios.map(({ id, name }, index) =>
+      hung(id, `Look at ${name}`, easels[index], 0, [1, 1])
+    ),
+  ];
+  bare.projects = pictures.slice(projects.length);
+  rooms.skills.exhibits = skills
+    .slice(0, stands.length)
+    .map(({ id, title }, index) => ({
+      ...stands[index],
+      id,
+      label: `Open ${title}`,
+    }));
+  const lead = (room: string, rows: { id: string; name: string }[]) =>
+    doors.anas
+      .filter((door) => door.room === room)
+      .forEach((door, index) => {
+        const row = rows[index];
+        door.label = `Enter ${row?.name ?? villages.anas.find(({ id }) => id === room)!.name}`;
+        door.before = row?.id;
+      });
+  lead("projects", projects);
+  lead(
+    "skills",
+    skills.map(({ id, title }) => ({ id, name: title }))
+  );
+}
+
 /** Where one stands behind a door, and which way one looks. */
 export function arrival({ room, before }: Door): [Spot, number] {
   const exhibit = rooms[room].exhibits.find(({ id }) => id === before);

@@ -12,7 +12,7 @@ import {
   type Material,
   type PointLight,
 } from "three";
-import { capabilities, type SkillId } from "../../../lib/catalog/skills";
+import type { ChestId } from "../../../lib/catalog/content";
 import type { MediumPost } from "../../../lib/feeds/medium";
 import { chestKind } from "../../skills/chest-kinds";
 import { loadEquipment } from "../../skills/expedition-model";
@@ -22,14 +22,14 @@ import { Books, Gallery, Plaques } from "./Pictures";
 import { allQueued } from "../core/pack";
 import { rig } from "../core/rig";
 import { GreatStone } from "./Hidden";
-import { chests, desk, rooms, television } from "../model/rooms";
+import { content, desk, rooms, television, type Exhibit } from "../model/rooms";
 
 const easeOutBack = (t: number) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
 const unit = (t: number, from: number, to: number) =>
   MathUtils.clamp((t - from) / (to - from), 0, 1);
 
 /** One colour, the rose clay of the town's walls, from deep to light. */
-const paints: Record<SkillId, string> = {
+const paints: Record<ChestId, string> = {
   frontend: "#7a3524",
   backend: "#8a3d29",
   mobile: "#9a4630",
@@ -70,10 +70,16 @@ function redye(material: MeshStandardMaterial, to: string) {
 }
 
 /** One chest of the moon expedition, brought indoors. */
-function Chest({ index, open }: { index: number; open: boolean }) {
+function Chest({
+  chest: skill,
+  exhibit: { at, yaw },
+  open,
+}: {
+  chest: ChestId;
+  exhibit: Exhibit;
+  open: boolean;
+}) {
   const asset = use(loadEquipment());
-  const { id, at, yaw } = chests[index];
-  const skill = id as SkillId;
   const body = useRef<Group>(null);
   const lamp = useRef<PointLight>(null);
   const progress = useRef(0);
@@ -305,8 +311,13 @@ export default function Room({
       {id === "writing" && <Books posts={posts} />}
       {id === "skills" && (
         <Suspense fallback={null}>
-          {capabilities.map((skill, index) => (
-            <Chest key={skill.id} index={index} open={open === skill.id} />
+          {room.exhibits.map((exhibit, index) => (
+            <Chest
+              key={exhibit.id}
+              chest={content.skills[index].chest}
+              exhibit={exhibit}
+              open={open === exhibit.id}
+            />
           ))}
         </Suspense>
       )}

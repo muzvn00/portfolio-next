@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import { FiUser } from "react-icons/fi";
+import type { Content } from "../../lib/catalog/content";
 import { videos as featured } from "../../lib/catalog/videos";
 import type { World } from "../../lib/catalog/world";
 import type { MediumPost } from "../../lib/feeds/medium";
@@ -27,7 +28,7 @@ import Sound from "./hud/Sound";
 import Talk from "./hud/Talk";
 import Wardrobe from "./hud/Wardrobe";
 import { plain, recallLook, rememberLook, type Look } from "./model/look";
-import { doors, phone, type Exhibit } from "./model/rooms";
+import { doors, furnish, phone, type Exhibit } from "./model/rooms";
 import type { Act } from "./model/script";
 import { recall, remember, type Secret } from "./model/secrets";
 import { heightAt } from "./model/terrain";
@@ -46,7 +47,9 @@ const none: MediumPost[] = [];
  * The home page: two black holes, each the way into a world to walk through.
  * The scene draws on a canvas; everything to read or press lies over it.
  */
-export default function Worlds() {
+export default function Worlds({ content }: { content: Content }) {
+  // Before anything is drawn, and once: the rooms stay as they are for a visit.
+  useState(() => furnish(content));
   const reduced = useReduced();
   const [aim, setAim] = useState<World | null>(null);
   const [near, setNear] = useState<Near>(null);
@@ -153,10 +156,11 @@ export default function Worlds() {
       else
         void import("../skills/chest-sound").then(async (sound) => {
           const { chestKind } = await import("../skills/chest-kinds");
-          sound.playChestOpen(chestKind[exhibit.id as keyof typeof chestKind]);
+          const skill = content.skills.find(({ id }) => id === exhibit.id);
+          if (skill) sound.playChestOpen(chestKind[skill.chest]);
         });
     },
-    [unlock, place]
+    [unlock, place, content]
   );
   /** Turns toward the camera, or toward the nearest side with room for it. */
   const dressUp = useCallback(() => {

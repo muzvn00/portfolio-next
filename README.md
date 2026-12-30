@@ -26,8 +26,7 @@ npm ci
 npm run dev
 ```
 
-Then open <http://localhost:3000>. Everything works without settings except
-sending a message, which needs the values in [.env.example](.env.example).
+Then open <http://localhost:3000>. Without settings the site shows the content in `lib/catalog` and cannot send messages. Both the live content and the messages need the values in [.env.example](.env.example).
 
 ## Features
 
@@ -36,6 +35,7 @@ sending a message, which needs the values in [.env.example](.env.example).
 - **Sharpness that follows the device.** The size of the picture is chosen from the measured cost of each frame.
 - **Reduced motion** is respected, and the pages can be read without JavaScript.
 - **Live feeds** of my Medium stories and YouTube videos.
+- **Content from a database.** A new project or skill is one new row, not a new release.
 
 ## How it works
 
@@ -48,6 +48,7 @@ Next.js serves the pages. React Three Fiber and three.js draw the worlds, which 
 
 ## Limits
 
+- The rooms were built with 12 frames for projects, 7 stands for chests and 5 frames for About. The first rows, by `order`, fill them. The plain pages show every row.
 - The message limit per visitor is kept in the memory of each server instance. The API behind it enforces the overall limit.
 - The browser tests that enter a world need a graphics card, so CI leaves them out.
 
@@ -62,6 +63,44 @@ Next.js serves the pages. React Three Fiber and three.js draw the worlds, which 
 | `lib/catalog`       | Projects, skills and links                                                                       |
 | `scripts/worlds`    | Blender and sound scripts that make the files in `public`                                        |
 | `tests`             | Unit tests, and browser tests in `tests/browser`                                                 |
+
+</details>
+
+<details>
+<summary>Adding content</summary>
+
+Projects, skills and About live in three MongoDB collections, read through the API behind `CONTACT_API_URL`. A new row is on the site within about five minutes. If the database is down, the last good page stays.
+
+A row for `projects`:
+
+```json
+{
+  "id": "my-app",
+  "name": "My app",
+  "category": "Mobile Apps",
+  "description": "What it does, in one or two sentences.",
+  "technologies": ["React Native", "Expo"],
+  "image": "https://raw.githubusercontent.com/yovi-labs/my-app/main/logo.svg",
+  "links": [
+    { "label": "Source", "href": "https://github.com/yovi-labs/my-app" }
+  ],
+  "order": 5
+}
+```
+
+| Collection | Required                                | Optional                                              |
+| ---------- | --------------------------------------- | ----------------------------------------------------- |
+| `projects` | `id`, `name`, `category`, `description` | `technologies`, `image`, `imageAlt`, `links`, `order` |
+| `skills`   | `id`, `title`, `description`            | `technologies`, `projects` (ids), `chest`, `order`    |
+| `about`    | `id`, `title`, `text`                   | `lines` (small print in its frame), `links`, `order`  |
+
+- `id` has only small letters, digits and hyphens, and is used once.
+- `order` sorts from small to large. Rows without it come last.
+- `image` is a file in `public` or an address on raw.githubusercontent.com.
+- `links` start with `https://`.
+- `chest` is one of `frontend`, `backend`, `mobile`, `tools`, `quality`, `design` and `ai`.
+
+A row that breaks these rules is left out and named in the server log. The others stay.
 
 </details>
 

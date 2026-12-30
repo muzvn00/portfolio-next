@@ -1,6 +1,9 @@
-export const capabilities = [
+import type { Skill } from "./content";
+
+export const capabilities: Skill[] = [
   {
     id: "frontend",
+    chest: "frontend",
     title: "Frontend engineering",
     description:
       "Responsive web experiences, reusable components and state that stays predictable as a product grows.",
@@ -16,6 +19,7 @@ export const capabilities = [
   },
   {
     id: "backend",
+    chest: "backend",
     title: "Backend & data",
     description:
       "APIs and data-backed applications, connected to clear, useful interfaces.",
@@ -24,6 +28,7 @@ export const capabilities = [
   },
   {
     id: "mobile",
+    chest: "mobile",
     title: "Mobile development",
     description:
       "Mobile experiences with local persistence, device capabilities and thoughtful permission fallbacks.",
@@ -37,6 +42,7 @@ export const capabilities = [
   },
   {
     id: "tools",
+    chest: "tools",
     title: "Libraries & developer tools",
     description:
       "Focused libraries, editor tooling and repeatable local workflows that help other developers build.",
@@ -51,6 +57,7 @@ export const capabilities = [
   },
   {
     id: "quality",
+    chest: "quality",
     title: "Quality & delivery",
     description:
       "Automated checks, maintainable workflows and collaboration throughout the development cycle.",
@@ -66,6 +73,7 @@ export const capabilities = [
   },
   {
     id: "design",
+    chest: "design",
     title: "Design & supporting tools",
     description:
       "Design collaboration and the supporting tools that turn an idea into a usable experience.",
@@ -80,6 +88,7 @@ export const capabilities = [
   },
   {
     id: "ai",
+    chest: "ai",
     title: "AI workflows",
     description:
       "Retrieval-augmented generation and multi-step workflows with LangGraph.",
@@ -93,5 +102,4 @@ export const capabilities = [
     ],
     projects: [],
   },
-] as const;
-export type SkillId = (typeof capabilities)[number]["id"];
+];

@@ -1,4 +1,4 @@
-import { projects } from "../../lib/catalog/projects";
+import type { Project } from "../../lib/catalog/content";
 
 function terms(text: string) {
   return [...new Set(text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])];
@@ -24,18 +24,18 @@ function oneEdit(query: string, word: string) {
   return longer.slice(first + 1).join("") === shorter.slice(first).join("");
 }
 
-const catalog = projects.map((project) => ({
-  project,
-  words: terms(
-    [project.name, ...project.technologies, project.description].join(" ")
-  ),
-}));
-
-export function searchPortfolio(query: string, allowTypos: boolean) {
+export function searchPortfolio(
+  projects: Project[],
+  query: string,
+  allowTypos: boolean
+) {
   const queryTerms = terms(query);
   if (queryTerms.length === 0) return [];
-  return catalog
-    .flatMap(({ project, words }) => {
+  return projects
+    .flatMap((project) => {
+      const words = terms(
+        [project.name, ...project.technologies, project.description].join(" ")
+      );
       let corrections = 0;
       for (const term of queryTerms) {
         if (words.includes(term)) continue;

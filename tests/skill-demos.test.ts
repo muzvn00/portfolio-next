@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { projects } from "../lib/catalog/projects";
 import {
   demoCities,
   formatDemoSlug,
@@ -9,11 +10,11 @@ import {
 
 it("finds transposed search terms only with typo tolerance enabled", () => {
   expect(
-    searchPortfolio("angluar", true).map(({ project }) => project.id)
+    searchPortfolio(projects, "angluar", true).map(({ project }) => project.id)
   ).toContain("searchivo");
-  expect(searchPortfolio("angluar", false)).toEqual([]);
-  expect(searchPortfolio("Angular", false)[0]?.corrections).toBe(0);
-  expect(searchPortfolio("   ", true)).toEqual([]);
+  expect(searchPortfolio(projects, "angluar", false)).toEqual([]);
+  expect(searchPortfolio(projects, "Angular", false)[0]?.corrections).toBe(0);
+  expect(searchPortfolio(projects, "   ", true)).toEqual([]);
 });
 
 it("computes a city bearing and takes the shortest turn across north", () => {

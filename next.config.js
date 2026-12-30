@@ -15,7 +15,7 @@ const nextConfig = {
       "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'" +
         (production ? "" : " 'unsafe-eval'"),
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob: https://cdn-images-1.medium.com https://i.ytimg.com",
+      "img-src 'self' data: blob: https://cdn-images-1.medium.com https://i.ytimg.com https://raw.githubusercontent.com",
       "font-src 'self' data:",
       // blob: lets the 3D model loader read its embedded textures.
       "connect-src 'self' blob:" +
@@ -46,6 +46,8 @@ const nextConfig = {
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "cdn-images-1.medium.com" },
+      // Pictures of projects that were added in the database.
+      { protocol: "https", hostname: "raw.githubusercontent.com" },
     ],
   },
 };
