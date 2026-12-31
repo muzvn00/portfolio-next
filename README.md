@@ -80,7 +80,7 @@ A row for `projects`:
   "category": "Mobile Apps",
   "description": "What it does, in one or two sentences.",
   "technologies": ["React Native", "Expo"],
-  "image": "https://raw.githubusercontent.com/yovi-labs/my-app/main/logo.svg",
+  "image": "https://portfolio-images.anasmasti-pro.workers.dev/projects/my-app.png",
   "links": [
     { "label": "Source", "href": "https://github.com/yovi-labs/my-app" }
   ],
@@ -96,7 +96,7 @@ A row for `projects`:
 
 - `id` has only small letters, digits and hyphens, and is used once.
 - `order` sorts from small to large. Rows without it come last.
-- `image` is a file in `public` or an address on raw.githubusercontent.com.
+- `image` is a picture in the private repository `portfolio-images`, which Cloudflare puts online, or one on raw.githubusercontent.com.
 - `links` start with `https://`.
 - `chest` is one of `frontend`, `backend`, `mobile`, `tools`, `quality`, `design` and `ai`.
 
