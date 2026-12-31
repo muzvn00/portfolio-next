@@ -73,8 +73,11 @@ describe("rows from the database", () => {
       { label: "Good", href: "https://example.com/a" },
     ]);
     expect(read("/images/a.png").image).toBe("/images/a.png");
-    const logo = "https://raw.githubusercontent.com/yovi-labs/a/main/a.svg";
-    expect(read(logo).image).toBe(logo);
+    for (const logo of [
+      "https://portfolio-images.anasmasti-pro.workers.dev/projects/a.png",
+      "https://raw.githubusercontent.com/yovi-labs/a/main/a.svg",
+    ])
+      expect(read(logo).image).toBe(logo);
     for (const other of [
       "https://example.com/a.png",
       "//example.com/a.png",

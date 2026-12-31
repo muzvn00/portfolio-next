@@ -49,7 +49,10 @@ export type Content = { projects: Project[]; skills: Skill[]; about: About[] };
 export const bundled: Content = { projects, skills: capabilities, about };
 
 /** Where pictures may come from, besides the site's own folder. */
-export const pictures = "https://raw.githubusercontent.com";
+const pictures = [
+  "https://portfolio-images.anasmasti-pro.workers.dev/",
+  "https://raw.githubusercontent.com/",
+];
 
 const words = (value: unknown) =>
   typeof value === "string" ? value.trim() : "";
@@ -66,7 +69,8 @@ const links = (value: unknown): Link[] =>
   });
 const picture = (value: unknown) => {
   const source = words(value);
-  const known = /^\/\w/.test(source) || source.startsWith(`${pictures}/`);
+  const known =
+    /^\/\w/.test(source) || pictures.some((from) => source.startsWith(from));
   return known ? source : undefined;
 };
 
