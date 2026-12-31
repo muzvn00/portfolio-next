@@ -15,6 +15,7 @@ import {
   clothes,
   dyes,
   glasses,
+  hangsOn,
   isSpare,
   worn,
   type Dyed,
@@ -23,6 +24,7 @@ import {
 import { rig } from "../core/rig";
 import type { Secret } from "../model/secrets";
 import type { Spot } from "../model/villages";
+import { ease, makeGait, pose, shortest, turn } from "./pose";
 
 /** Copies a jointed figure, so several can share one file. */
 export function useFigure(name: string, tint?: string) {
@@ -50,23 +52,7 @@ export function useFigure(name: string, tint?: string) {
   }, [scene, tint]);
 }
 
-export const turn = (object: Object3D | undefined, x: number, y = 0, z = 0) =>
-  object?.rotation.set(x, y, z);
-export const ease = (rate: number, delta: number) =>
-  1 - Math.exp(-rate * delta);
-export const shortest = (angle: number) =>
-  Math.atan2(Math.sin(angle), Math.cos(angle));
-
 type Parts = Record<string, Object3D>;
-/** The joint of every layer that is not part of the visitor's own file. */
-const hangsOn: Record<string, string> = {
-  ...clothes.haori.layers,
-  ...clothes.hoodie.layers,
-  fez: "head",
-  straw: "head",
-  headset: "head",
-};
-
 /** The second file of clothes, fetched once somebody wants to wear it. */
 function Spare({ onHung }: { onHung: (parts: Parts) => void }) {
   const { joints } = useFigure("wardrobe");
@@ -146,10 +132,7 @@ export function Visitor({
       });
   }, [body, joints, spare, mask, sheath, sheathed, look, found]);
   const group = useRef<Group>(null);
-  const gait = useMemo(
-    () => ({ phase: 0, run: 0, look: 0, tilt: 0, lean: 0, facing: 0 }),
-    []
-  );
+  const gait = useMemo(() => ({ ...makeGait(), look: 0, tilt: 0 }), []);
   useFrame(({ clock, camera }, rawDelta) => {
     if (!group.current) return;
     const delta = Math.min(rawDelta, 0.05);
@@ -163,70 +146,20 @@ export function Visitor({
         camera.position.y - player.y - 1.3,
         camera.position.z - player.z
       ) > 1.5;
-    const walk = Math.min(1, speed / 2.4);
-    gait.run +=
-      (Math.min(1, Math.max(0, (speed - 3.4) / 3.5)) - gait.run) *
-      ease(6, delta);
-    const { run } = gait;
-    const swing = (0.52 + 0.3 * run) * walk;
-    const stride = 1.75 + 1.5 * run;
-    const foot = Math.floor(gait.phase / Math.PI + 0.5);
-    gait.phase += ((speed * delta) / stride) * Math.PI * 2;
-    if (speed > 0.8 && Math.floor(gait.phase / Math.PI + 0.5) !== foot) step();
-    const p = gait.phase;
-    const still = 1 - walk;
     // Down on the knees for a cat on the ground, a bow for one on a stool.
     const { stroke } = rig;
     const low = stroke * (rig.strokeUp > 0.3 ? 0.35 : 1);
-    const breath = Math.sin(t * 1.7) * still;
-
-    for (const [side, shift] of [
-      ["L", 0],
-      ["R", Math.PI],
-    ] as const) {
-      const a = p + shift;
-      const thigh = Math.sin(a) * swing + 0.08 * run * walk;
-      const knee =
-        -(0.1 + Math.max(0, Math.cos(a + 0.35)) * (0.85 + 0.75 * run)) * walk -
-        0.04;
-      turn(joints[`leg${side}`], thigh + low * (side === "L" ? 1.15 : 0.85));
-      turn(joints[`shin${side}`], knee - low * 2);
-      turn(
-        joints[`foot${side}`],
-        Math.max(-0.5, Math.min(0.5, -(thigh + knee) * 0.75)) +
-          0.1 * walk +
-          low * (side === "L" ? 0.85 : 1.15)
-      );
-      const out = side === "L" ? -1 : 1;
-      turn(
-        joints[`arm${side}`],
-        -Math.sin(a) * swing * 0.95 + breath * 0.015,
-        0,
-        out * (0.1 + 0.05 * run + 0.02 * breath)
-      );
-      turn(
-        joints[`fore${side}`],
-        0.22 +
-          walk * (0.22 + 0.85 * run) +
-          Math.max(0, -Math.sin(a)) * 0.35 * walk
-      );
-    }
-    for (const [side, shift] of [
-      ["L", 0],
-      ["R", Math.PI],
-    ] as const) {
-      // The coat follows the leg beneath it, and the wind.
-      const back = Math.min(0, Math.sin(p + shift) * swing) * 0.7;
-      turn(
-        joints[`tail${side}`],
-        back -
-          (0.1 + 0.42 * run) * walk -
-          0.03 * (1 + Math.sin(t * 2.1 + shift)) -
-          0.05 * run * Math.sin(t * 13 + shift),
-        0,
-        (side === "L" ? -1 : 1) * (0.03 + 0.06 * run)
-      );
-    }
+    const foot = Math.floor(gait.phase / Math.PI + 0.5);
+    const { walk, run, still, bob } = pose(joints, gait, {
+      speed,
+      facing,
+      t,
+      delta,
+      low,
+      stroke,
+    });
+    if (speed > 0.8 && Math.floor(gait.phase / Math.PI + 0.5) !== foot) step();
+    rig.bob = bob;
     if (owned) {
       const { cut } = rig;
       sheathed.visible = look.sword && !cut;
@@ -243,26 +176,6 @@ export function Visitor({
       turn(joints.armR, stroke * (0.74 + 0.1 * reach), 0, stroke * 0.12);
       turn(joints.foreR, 0.22 + stroke * (0.35 + 0.22 * reach), 0, 0);
     }
-    const bob =
-      (Math.cos(2 * p) * 0.028 -
-        0.03 -
-        0.03 * run +
-        Math.max(0, Math.cos(2 * p + 0.6)) * 0.09 * run) *
-        walk +
-      breath * 0.006;
-    rig.bob = bob;
-    const bend = shortest(facing - gait.facing) / Math.max(delta, 0.001);
-    gait.facing = facing;
-    gait.lean +=
-      (Math.max(-0.16, Math.min(0.16, bend * 0.05)) * walk - gait.lean) *
-      ease(7, delta);
-    turn(joints.hips, 0, Math.sin(p) * 0.09 * walk, gait.lean);
-    if (joints.hips) joints.hips.position.y = 0.93 + bob - low * 0.4;
-    turn(
-      joints.torso,
-      -(0.05 + 0.17 * run) * walk + breath * 0.012 - stroke * 0.42,
-      -Math.sin(p) * 0.16 * walk
-    );
 
     // The helmet follows the pointer, or the way ahead.
     const pointed = rig.pointer.x < 5;

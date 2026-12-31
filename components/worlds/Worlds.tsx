@@ -12,10 +12,12 @@ import type { GameplayVideo } from "../../lib/feeds/youtube";
 import { useFeed } from "../feeds/useFeed";
 import { cue } from "./core/ambience";
 import { placePlayer, rig } from "./core/rig";
+import { useAppearance } from "./hooks/useCompany";
 import { useControls } from "./hooks/useControls";
 import { useFleeting } from "./hooks/useFleeting";
 import { useJourney } from "./hooks/useJourney";
 import { useReduced } from "./hooks/useReduced";
+import Callsign, { type Identity } from "./hud/Callsign";
 import Found from "./hud/Found";
 import Gate from "./hud/Gate";
 import Hint, { hintFor } from "./hud/Hint";
@@ -24,10 +26,18 @@ import Name from "./hud/Name";
 import Offer, { offerFor } from "./hud/Offer";
 import Pages from "./hud/Pages";
 import Panel from "./hud/Panel";
+import Ships from "./hud/Ships";
 import Sound from "./hud/Sound";
+import Tags from "./hud/Tags";
 import Talk from "./hud/Talk";
 import Wardrobe from "./hud/Wardrobe";
 import { plain, recallLook, rememberLook, type Look } from "./model/look";
+import {
+  recallAlone,
+  recallName,
+  rememberAlone,
+  rememberName,
+} from "./model/names";
 import { doors, furnish, phone, type Exhibit } from "./model/rooms";
 import type { Act } from "./model/script";
 import { recall, remember, type Secret } from "./model/secrets";
@@ -62,6 +72,9 @@ export default function Worlds({ content }: { content: Content }) {
   const [sent, setSent] = useState(0);
   const [found, setFound] = useState<Secret[]>([]);
   const [look, setLook] = useState<Look>(plain);
+  const [name, setName] = useState("");
+  const [refused, setRefused] = useState(false);
+  const [alone, setAlone] = useState(true);
   /** The hidden thing that was found a moment ago. */
   const [news, setNews] = useFleeting<Secret>(9000);
   const [touch, setTouch] = useState(false);
@@ -286,7 +299,17 @@ export default function Worlds({ content }: { content: Content }) {
       // The phone box has no room: walk over and pick up.
       rig.goal = phone.stand;
       rig.goalYaw = 0;
-      calling.current = gsap.delayedCall(1.6, () => view(phone));
+      // On a slow machine the way there takes longer than the wait.
+      const pickUp = () => {
+        const { goal, player } = rig;
+        if (
+          goal === phone.stand &&
+          Math.hypot(goal[0] - player.x, goal[1] - player.z) > 1
+        )
+          calling.current = gsap.delayedCall(0.1, pickUp);
+        else view(phone);
+      };
+      calling.current = gsap.delayedCall(1.6, pickUp);
     },
     [world, talk, visit, enter, view]
   );
@@ -300,6 +323,8 @@ export default function Worlds({ content }: { content: Content }) {
       setTouch(window.matchMedia("(pointer: coarse)").matches);
       setFound(recall());
       setLook(recallLook());
+      setName(recallName());
+      setAlone(recallAlone());
       // The same four keys have other names on a French or Moroccan keyboard.
       const { keyboard } = navigator as Navigator & {
         keyboard?: { getLayoutMap(): Promise<Map<string, string>> };
@@ -321,6 +346,41 @@ export default function Worlds({ content }: { content: Content }) {
       document.removeEventListener("visibilitychange", visibility);
     };
   }, []);
+
+  // In a fall the others already see where it leads.
+  const bound = route[1];
+  const here = bound !== "gate" && place ? `${bound}/${place}` : bound;
+  /** The server has the last word, because everybody reads it. */
+  const named = useCallback((given: string) => {
+    setName(rememberName(given));
+    setRefused(true);
+  }, []);
+  useAppearance(
+    {
+      name,
+      place: here,
+      look: {
+        ...look,
+        mask: look.mask && found.includes("mask"),
+        sword: look.sword && found.includes("sword"),
+      },
+    },
+    { on: !alone && !failed && dawn !== "wait", awake },
+    named
+  );
+  const identity: Identity = {
+    name,
+    refused,
+    alone,
+    onName: (next) => {
+      setRefused(false);
+      setName(rememberName(next));
+    },
+    onAlone: (next) => {
+      setAlone(next);
+      rememberAlone(next);
+    },
+  };
 
   useControls(
     { stage, world, place, focus, near, off: failed },
@@ -455,16 +515,25 @@ export default function Worlds({ content }: { content: Content }) {
         </AnimatePresence>
 
         {!world ? (
-          <Gate
-            onPoint={point}
-            onGo={(to) => {
-              if (dawn === "wait") wanted.current = to;
-              else go(to);
-            }}
-          />
+          <>
+            <Gate
+              onPoint={point}
+              onGo={(to) => {
+                if (dawn === "wait") wanted.current = to;
+                else go(to);
+              }}
+            />
+            {dawn !== "wait" && name && (
+              <>
+                {!leaving && <Callsign {...identity} />}
+                <Ships name={name} dye={look.dye} motion={!reduced} />
+              </>
+            )}
+          </>
         ) : (
           <>
             <h1 className="sr-only">{worldName[world]}</h1>
+            <Tags here={here} />
             <button
               className="worlds-home"
               onClick={() => (focus ? close() : place ? leave() : go("gate"))}
@@ -527,6 +596,7 @@ export default function Worlds({ content }: { content: Content }) {
                   key="look"
                   look={look}
                   found={found}
+                  identity={identity}
                   onWear={wear}
                   onClose={close}
                 />

@@ -1,6 +1,9 @@
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- this file is CommonJS
 const { version } = require("./package.json");
 
+// The room where visitors see each other. Without it everybody is alone.
+const visitors = process.env.NEXT_PUBLIC_VISITORS_URL;
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -19,6 +22,7 @@ const nextConfig = {
       "font-src 'self' data:",
       // blob: lets the 3D model loader read its embedded textures.
       "connect-src 'self' blob:" +
+        (visitors ? " " + new URL(visitors).origin : "") +
         (production ? "" : " ws://localhost:* ws://127.0.0.1:*"),
       "worker-src 'self' blob:",
       "frame-src https://www.youtube-nocookie.com",
