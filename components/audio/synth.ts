@@ -81,13 +81,19 @@ export class Take {
       phase = this.random() * Math.PI * 2,
       gl = amp * Math.cos((pan + 1) * Math.PI * 0.25),
       gr = amp * Math.sin((pan + 1) * Math.PI * 0.25);
-    let env = 1;
+    // Each sample follows from the last two. Asking for a sine every time held
+    // the page for a tenth of a second when a chest opened.
+    const next = 2 * fall * Math.cos(w),
+      after = fall * fall;
+    let wave = Math.sin(phase),
+      before = Math.sin(phase - w) / fall;
     for (let i = Math.max(start, 0), n = 0; i < end; i++, n++) {
-      const attack = n < 24 ? n / 24 : 1;
-      const v = Math.sin(w * n + phase) * env * attack;
+      const v = n < 24 ? (wave * n) / 24 : wave;
       this.l[i] += v * gl;
       this.r[i] += v * gr;
-      env *= fall;
+      const then = next * wave - after * before;
+      before = wave;
+      wave = then;
     }
   }
 
