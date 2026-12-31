@@ -3,10 +3,10 @@ import type { World } from "../../../lib/catalog/world";
 import wordmark from "./name.json";
 import { rig } from "../core/rig";
 import { worldName } from "../model/villages";
+import { clamp } from "../core/math";
 
 /** When a letter appears, counted from the first. */
 const order = (i: number) => ({ "--i": i }) as CSSProperties;
-const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
 /**
  * A name written the way its world would write it: cut in stone for Anas

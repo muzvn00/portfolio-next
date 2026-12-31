@@ -3,15 +3,14 @@ import { useFrame } from "@react-three/fiber";
 import type { Group } from "three";
 import type { World } from "../../../lib/catalog/world";
 import { meow } from "../core/ambience";
-import { useFigure } from "./People";
-import { ease, shortest, turn } from "./pose";
+import { clamp, ease, shortest } from "../core/math";
+import { useFigure } from "./figures";
+import { turn } from "./pose";
 import { rig } from "../core/rig";
 import { pets } from "../model/rooms";
 import { heightAt } from "../model/terrain";
 import { walk } from "../model/walking";
 
-const clamp = (value: number, low: number, high: number) =>
-  Math.min(high, Math.max(low, value));
 /** Seconds a cat stays with whoever was kind to it. */
 const patience = 70;
 /** A cat that followed somebody to a door still waits there afterwards. */

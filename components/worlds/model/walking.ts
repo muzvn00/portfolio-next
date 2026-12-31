@@ -1,3 +1,4 @@
+import { clamp } from "../core/math";
 import type { World } from "../../../lib/catalog/world";
 import openings from "./doorways.json";
 import { heightAt } from "./terrain";
@@ -122,8 +123,6 @@ export const solids: Record<World, Solid[]> = {
   ],
 };
 
-const clamp = (value: number, low: number, high: number) =>
-  Math.min(high, Math.max(low, value));
 /** Half the width of a body. */
 const body = 0.35;
 

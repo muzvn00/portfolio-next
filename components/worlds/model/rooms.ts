@@ -44,7 +44,7 @@ export type Exhibit = {
  * The rooms of scripts/worlds/rooms.py, where Blender's y is our -z. The door
  * is at the origin and the room lies toward -z.
  */
-export type Room = {
+type Room = {
   /** Half the width and the depth, or the radius around a centre. */
   box?: readonly [half: number, deep: number];
   round?: readonly [z: number, radius: number];

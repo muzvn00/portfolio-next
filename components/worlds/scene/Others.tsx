@@ -3,12 +3,13 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { HalfFloatType, Vector3, WebGLRenderTarget, type Group } from "three";
 import type { World } from "../../../lib/catalog/world";
 import { step, tags, type Someone } from "../core/company";
+import { ease, shortest } from "../core/math";
 import { rig } from "../core/rig";
 import { useNeighbours } from "../hooks/useCompany";
 import { heightAt } from "../model/terrain";
 import { useModel } from "./Baked";
 import { dress } from "./dress";
-import { ease, makeGait, pose, shortest } from "./pose";
+import { makeGait, pose } from "./pose";
 
 /** Two people keep this much ground between them, however they got there. */
 const elbow = 0.85;

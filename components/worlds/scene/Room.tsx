@@ -11,7 +11,7 @@ import {
 import type { MediumPost } from "../../../lib/feeds/medium";
 import Baked from "./Baked";
 import Chest from "./Chest";
-import { Screen } from "./Flooded";
+import Screen from "./Screen";
 import { Books, Gallery, Plaques } from "./Pictures";
 import { allQueued } from "../core/pack";
 import { rig } from "../core/rig";
