@@ -43,6 +43,15 @@ export const hats = {
   headset: "Headset",
 };
 
+/** The joint of every layer that is not part of the visitor's own file. */
+export const hangsOn: Record<string, string> = {
+  ...clothes.haori.layers,
+  ...clothes.hoodie.layers,
+  fez: "head",
+  straw: "head",
+  headset: "head",
+};
+
 export const dyes = {
   indigo: {
     name: "Indigo",
@@ -136,9 +145,16 @@ export function worn(look: Look, found: Secret[]) {
 }
 
 const key = "portfolio-look";
+/** The clothes of the last visit, or a coat in any colour to be told apart by. */
 export function recallLook(): Look {
   try {
-    return asLook(JSON.parse(localStorage.getItem(key) ?? "null"));
+    const old = localStorage.getItem(key);
+    if (old) return asLook(JSON.parse(old));
+    const colors = Object.keys(dyes) as Look["dye"][];
+    const dye = colors[Math.floor(Math.random() * colors.length)];
+    const look = { ...plain, dye };
+    rememberLook(look);
+    return look;
   } catch {
     return plain;
   }

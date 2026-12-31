@@ -116,6 +116,12 @@ A row that breaks these rules is left out and named in the server log. The other
 
 </details>
 
+## Visitors
+
+Visitors who are on the site at the same moment see each other: as small ships with a name in front of the black holes, and as people in both worlds and their rooms. Everybody gets a name on the first visit and can change it, or choose to see nobody and be seen by nobody.
+
+The room they meet in is a WebSocket of the backend (`worker/` in portfolio-backend). Its address is `NEXT_PUBLIC_VISITORS_URL`, read when the site is built. Without it, or when the backend is down, everybody is simply alone.
+
 ## Security
 
 Report security problems [privately](SECURITY.md).

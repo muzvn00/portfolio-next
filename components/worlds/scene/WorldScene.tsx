@@ -17,6 +17,7 @@ import Desert from "./Desert";
 import Explorer, { type Near } from "./Explorer";
 import Flooded, { NightLights } from "./Flooded";
 import { Mask } from "./Hidden";
+import Others from "./Others";
 import { Guide, Visitor } from "./People";
 import Room from "./Room";
 import { Sky } from "./Sky";
@@ -223,6 +224,11 @@ export default function WorldScene({
         hidden={!!focus && focus.id !== "look"}
         found={found}
         look={look}
+      />
+      <Others
+        world={world}
+        place={place}
+        hidden={!!focus && focus.id !== "look"}
       />
       {children}
     </Warm>

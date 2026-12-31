@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import { FiX } from "react-icons/fi";
 import { clothes, dyes, glasses, hats, type Look } from "../model/look";
 import type { Secret } from "../model/secrets";
+import { NameField, type Identity } from "./Callsign";
 
 /** One question with one answer. */
 function Choice<T extends string>({
@@ -59,11 +60,13 @@ const list = <T extends string, V>(
 export default function Wardrobe({
   look,
   found,
+  identity,
   onWear,
   onClose,
 }: {
   look: Look;
   found: Secret[];
+  identity: Identity;
   onWear: (look: Look) => void;
   onClose: () => void;
 }) {
@@ -101,6 +104,7 @@ export default function Wardrobe({
         <FiX aria-hidden="true" />
       </button>
       <h2>Customize your character</h2>
+      <NameField {...identity} />
       <Choice
         title="Outfit"
         name="clothes"
