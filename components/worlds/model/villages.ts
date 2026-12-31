@@ -2,7 +2,7 @@ import type { World } from "../../../lib/catalog/world";
 
 /** A point on the ground: x to the right, z toward the viewer. */
 export type Spot = readonly [x: number, z: number];
-export type Village = {
+type Village = {
   id: string;
   name: string;
   stop: Spot;

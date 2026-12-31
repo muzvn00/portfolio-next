@@ -1,14 +1,14 @@
 import { Suspense, useEffect, useMemo } from "react";
 import { asset } from "../../../lib/asset";
 import { useFrame, useLoader } from "@react-three/fiber";
-import { BufferAttribute, BufferGeometry, FileLoader, type Mesh } from "three";
+import { BufferAttribute, BufferGeometry, FileLoader } from "three";
 import { lights } from "../core/air";
 import { isWeak } from "../core/power";
 import { rig } from "../core/rig";
 import type { Secret } from "../model/secrets";
 import { loadDunes } from "../model/terrain";
 import Badges from "./Badges";
-import Baked, { useModel } from "./Baked";
+import Baked, { firstMesh, useModel } from "./Baked";
 import Cat from "./Cat";
 import Doorways from "./Doorways";
 import { Garden, Knocker } from "./Hidden";
@@ -26,12 +26,8 @@ function Dunes() {
   useMemo(() => loadDunes(data as ArrayBuffer), [data]);
   const { scene } = useModel("ground");
   const { strip, depths } = useMemo(() => {
-    let found: Mesh | undefined;
-    scene.traverse((object) => {
-      if ((object as Mesh).isMesh) found ??= object as Mesh;
-    });
     // Only the strip around the visitor is drawn, so triangles lie in order.
-    const { index, attributes } = found!.geometry;
+    const { index, attributes } = firstMesh(scene).geometry;
     const { position } = attributes;
     const faces = index!.count / 3;
     const depth = Float32Array.from({ length: faces }, (_, i) =>

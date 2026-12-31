@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { falling, step, type Someone } from "../core/company";
+import { clamp, ease, shortest } from "../core/math";
 import { rig } from "../core/rig";
 import { useNeighbours } from "../hooks/useCompany";
 import { dyes, type Look } from "../model/look";
@@ -10,9 +11,6 @@ const rows = Object.keys(dyes);
 /** Every ship on the page, one's own among them. */
 const hulls = new Map<number, HTMLElement>();
 const mineId = -1;
-const ease = (rate: number, delta: number) => 1 - Math.exp(-rate * delta);
-const clamp = (value: number, low = 0, high = 1) =>
-  Math.min(high, Math.max(low, value));
 
 /**
  * A spot in front of the holes, counted along the line from one to the other
@@ -63,7 +61,7 @@ function draw(
   let turning = 0;
   if (speed > 45) {
     const off = Math.atan2(ship.vx, -ship.vy) - ship.heading;
-    turning = Math.atan2(Math.sin(off), Math.cos(off));
+    turning = shortest(off);
     ship.heading += turning * ease(4 + speed / 90, delta);
   }
   ship.bank +=

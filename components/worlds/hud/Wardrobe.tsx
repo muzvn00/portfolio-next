@@ -1,9 +1,8 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
-import { motion } from "motion/react";
-import { FiX } from "react-icons/fi";
+import type { CSSProperties, ReactNode } from "react";
 import { clothes, dyes, glasses, hats, type Look } from "../model/look";
 import type { Secret } from "../model/secrets";
 import { NameField, type Identity } from "./Callsign";
+import Sheet from "./Sheet";
 
 /** One question with one answer. */
 function Choice<T extends string>({
@@ -70,8 +69,6 @@ export default function Wardrobe({
   onWear: (look: Look) => void;
   onClose: () => void;
 }) {
-  const panel = useRef<HTMLElement>(null);
-  useEffect(() => panel.current?.focus({ preventScroll: true }), []);
   const wear = (change: Partial<Look>) => onWear({ ...look, ...change });
   const extra = (
     key: "mask" | "sword" | "rug",
@@ -91,18 +88,11 @@ export default function Wardrobe({
   const masked = found.includes("mask");
   const armed = found.includes("sword");
   return (
-    <motion.section
-      ref={panel}
-      tabIndex={-1}
-      className="worlds-panel worlds-wardrobe"
-      initial={{ opacity: 0, y: 24 }}
-      animate={{ opacity: 1, y: 0, transition: { delay: 0.35 } }}
-      exit={{ opacity: 0, y: 12, transition: { duration: 0.25 } }}
-      aria-label="Customize your character"
+    <Sheet
+      label="Customize your character"
+      className="worlds-wardrobe"
+      onClose={onClose}
     >
-      <button className="worlds-close" onClick={onClose} aria-label="Close">
-        <FiX aria-hidden="true" />
-      </button>
       <h2>Customize your character</h2>
       <NameField {...identity} />
       <Choice
@@ -156,6 +146,6 @@ export default function Wardrobe({
           </p>
         )}
       </fieldset>
-    </motion.section>
+    </Sheet>
   );
 }

@@ -1,15 +1,13 @@
-import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
-import { motion } from "motion/react";
-import { FiArrowUpRight, FiX } from "react-icons/fi";
+import { FiArrowUpRight } from "react-icons/fi";
 import { archivedPortfolios } from "../../../lib/catalog/archive";
 import type { Link } from "../../../lib/catalog/content";
 import { videos as featured } from "../../../lib/catalog/videos";
 import type { MediumPost } from "../../../lib/feeds/medium";
 import type { GameplayVideo } from "../../../lib/feeds/youtube";
-import { useContactMessage } from "../../contact/useContactMessage";
-import { rig } from "../core/rig";
 import { content } from "../model/rooms";
+import Letter from "./Letter";
+import Sheet from "./Sheet";
+import Television from "./Television";
 
 const Links = ({ links }: { links: Link[] }) =>
   links.length > 0 && (
@@ -22,159 +20,6 @@ const Links = ({ links }: { links: Link[] }) =>
       ))}
     </p>
   );
-
-/** A letter to Anas, or a message on the machine of Muzvn00. */
-function Letter({ phone, onSent }: { phone: boolean; onSent: () => void }) {
-  const { fields, change, state, action, pending } = useContactMessage();
-  const { receipt } = state;
-  useEffect(() => {
-    if (receipt) onSent();
-  }, [receipt, onSent]);
-  if (state.ok)
-    return (
-      <div className="worlds-sent" role="status">
-        <h2>{phone ? "Message recorded" : "Your letter is on its way"}</h2>
-        <p>
-          {phone
-            ? "You can hang up now. Muzvn00 will get back to you."
-            : "It went up through the roof. Anas will get back to you."}
-        </p>
-      </div>
-    );
-  return (
-    <form action={action}>
-      <h2>{phone ? "Leave a message" : "Dear Anas,"}</h2>
-      <label className="worlds-message">
-        <span>{phone ? "After the tone" : "Your letter"}</span>
-        <textarea
-          name="message"
-          required
-          minLength={10}
-          maxLength={5000}
-          rows={5}
-          value={fields.message}
-          onChange={change}
-        />
-      </label>
-      <div className="worlds-pair">
-        <label>
-          <span>First name</span>
-          <input
-            name="first_name"
-            autoComplete="given-name"
-            required
-            maxLength={100}
-            value={fields.first_name}
-            onChange={change}
-          />
-        </label>
-        <label>
-          <span>Last name</span>
-          <input
-            name="last_name"
-            autoComplete="family-name"
-            required
-            maxLength={100}
-            value={fields.last_name}
-            onChange={change}
-          />
-        </label>
-      </div>
-      <label>
-        <span>Email, for the reply</span>
-        <input
-          name="email"
-          type="email"
-          autoComplete="email"
-          required
-          maxLength={254}
-          value={fields.email}
-          onChange={change}
-        />
-      </label>
-      {/* Only robots fill this in. */}
-      <input
-        className="sr-only"
-        name="website"
-        tabIndex={-1}
-        autoComplete="off"
-        aria-hidden="true"
-      />
-      {state.message && <p role="alert">{state.message}</p>}
-      <button type="submit" disabled={pending}>
-        {pending ? "Sending" : phone ? "Send message" : "Seal and send"}
-      </button>
-    </form>
-  );
-}
-
-/** The picture on the television. The scene says where its screen is. */
-function Television({
-  videos,
-  onClose,
-}: {
-  videos: readonly GameplayVideo[];
-  onClose: () => void;
-}) {
-  const [channel, setChannel] = useState(0);
-  const set = useRef<HTMLDivElement>(null);
-  const video = videos[channel] ?? videos[0];
-  useEffect(() => {
-    let frame = 0;
-    const draw = () => {
-      frame = requestAnimationFrame(draw);
-      if (!set.current) return;
-      const { left, top, width, height } = rig.screen;
-      Object.assign(set.current.style, {
-        transform: `translate(${left}px, ${top}px)`,
-        width: `${width}px`,
-        height: `${height}px`,
-      });
-    };
-    draw();
-    return () => cancelAnimationFrame(frame);
-  }, []);
-  return (
-    <section className="worlds-tv" aria-label="Television">
-      <motion.div
-        ref={set}
-        className="worlds-tube"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.9, duration: 0.5 }}
-      >
-        <iframe
-          key={video.id}
-          src={`https://www.youtube-nocookie.com/embed/${video.id}?rel=0&autoplay=1`}
-          title={video.title}
-          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-          allowFullScreen
-          referrerPolicy="strict-origin-when-cross-origin"
-        />
-      </motion.div>
-      <div className="worlds-remote">
-        {videos.slice(0, 5).map((item, index) => (
-          <button
-            key={item.id}
-            onClick={() => setChannel(index)}
-            aria-pressed={index === channel}
-            aria-label={`Watch ${item.title}`}
-          >
-            <Image
-              src={item.image}
-              alt=""
-              width={96}
-              height={54}
-              unoptimized={item.image.startsWith("https://")}
-            />
-            <span>{item.game ?? item.title}</span>
-          </button>
-        ))}
-        <button onClick={onClose}>Turn off</button>
-      </div>
-    </section>
-  );
-}
 
 /** What an exhibit has to say, beside it. */
 export default function Panel({
@@ -192,8 +37,6 @@ export default function Panel({
   onSent: () => void;
   onClose: () => void;
 }) {
-  const panel = useRef<HTMLElement>(null);
-  useEffect(() => panel.current?.focus({ preventScroll: true }), []);
   if (exhibit === "tv")
     return (
       <Television
@@ -213,19 +56,11 @@ export default function Panel({
     place === "skills" && content.skills.find(({ id }) => id === exhibit);
   const post = place === "writing" ? posts[+exhibit] : undefined;
   return (
-    <motion.section
-      ref={panel}
-      tabIndex={-1}
-      className="worlds-panel"
-      data-kind={letter ? exhibit : undefined}
-      initial={{ opacity: 0, y: 24 }}
-      animate={{ opacity: 1, y: 0, transition: { delay: 0.35 } }}
-      exit={{ opacity: 0, y: 12, transition: { duration: 0.25 } }}
-      aria-label="Details"
+    <Sheet
+      label="Details"
+      kind={letter ? exhibit : undefined}
+      onClose={onClose}
     >
-      <button className="worlds-close" onClick={onClose} aria-label="Close">
-        <FiX aria-hidden="true" />
-      </button>
       {letter && <Letter phone={exhibit === "phone"} onSent={onSent} />}
       {plaque && (
         <>
@@ -271,6 +106,6 @@ export default function Panel({
           />
         </>
       )}
-    </motion.section>
+    </Sheet>
   );
 }

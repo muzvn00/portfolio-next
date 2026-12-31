@@ -5,13 +5,11 @@ import {
   BufferGeometry,
   Float32BufferAttribute,
   type Group,
-  type Mesh,
-  type MeshStandardMaterial,
-  type Object3D,
 } from "three";
 import type { World } from "../../../lib/catalog/world";
 import { air } from "../core/air";
 import { useModel } from "./Baked";
+import { copyOf } from "./figures";
 import { trinkets, type Secret } from "../model/secrets";
 import Shader from "./Shader";
 import { heightAt } from "../model/terrain";
@@ -39,14 +37,8 @@ export default function Trinkets({
   const things = useMemo(
     () =>
       left.map(([id]) => {
-        const thing = scene.getObjectByName(`t-${id}`)!.clone(true);
+        const thing = copyOf(scene, `t-${id}`);
         thing.position.set(0, 0, 0);
-        thing.traverse((object: Object3D) => {
-          const mesh = object as Mesh;
-          if (!mesh.isMesh) return;
-          mesh.castShadow = true;
-          (mesh.material as MeshStandardMaterial).envMapIntensity = 0.8;
-        });
         return thing;
       }),
     [scene, left]

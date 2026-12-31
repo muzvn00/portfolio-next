@@ -16,12 +16,13 @@ import Badges from "./Badges";
 import Desert from "./Desert";
 import Explorer, { type Near } from "./Explorer";
 import Flooded, { NightLights } from "./Flooded";
+import Guide from "./Guide";
 import { Mask } from "./Hidden";
 import Others from "./Others";
-import { Guide, Visitor } from "./People";
 import Room from "./Room";
 import { Sky } from "./Sky";
 import Trinkets from "./Trinkets";
+import Visitor from "./Visitor";
 import Warm from "./Warm";
 import { Mouth } from "./Wormhole";
 

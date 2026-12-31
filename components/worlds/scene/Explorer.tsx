@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { Plane, Raycaster, Vector3, type PerspectiveCamera } from "three";
 import type { World } from "../../../lib/catalog/world";
 import { air, lights } from "../core/air";
+import { clamp, ease, shortest } from "../core/math";
 import { rig } from "../core/rig";
 import {
   doors,
@@ -27,11 +28,6 @@ import {
 } from "../model/walking";
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
-const clamp = (value: number, low: number, high: number) =>
-  Math.min(high, Math.max(low, value));
-const shortest = (angle: number) =>
-  Math.atan2(Math.sin(angle), Math.cos(angle));
-const ease = (rate: number, delta: number) => 1 - Math.exp(-rate * delta);
 
 /** What the visitor can do from here. */
 export type Near = { door: Door } | { exhibit: Exhibit } | null;

@@ -11,36 +11,32 @@ import type { MediumPost } from "../../lib/feeds/medium";
 import type { GameplayVideo } from "../../lib/feeds/youtube";
 import { useFeed } from "../feeds/useFeed";
 import { cue } from "./core/ambience";
-import { placePlayer, rig } from "./core/rig";
-import { useAppearance } from "./hooks/useCompany";
+import { shortest } from "./core/math";
+import { petCat, placePlayer, rig } from "./core/rig";
 import { useControls } from "./hooks/useControls";
+import { useDevice } from "./hooks/useDevice";
 import { useFleeting } from "./hooks/useFleeting";
 import { useJourney } from "./hooks/useJourney";
 import { useReduced } from "./hooks/useReduced";
-import Callsign, { type Identity } from "./hud/Callsign";
+import { useVisitor } from "./hooks/useVisitor";
+import Area from "./hud/Area";
+import Callsign from "./hud/Callsign";
 import Found from "./hud/Found";
 import Gate from "./hud/Gate";
 import Hint, { hintFor } from "./hud/Hint";
 import MiniMap from "./hud/MiniMap";
 import Name from "./hud/Name";
 import Offer, { offerFor } from "./hud/Offer";
-import Pages from "./hud/Pages";
 import Panel from "./hud/Panel";
 import Ships from "./hud/Ships";
 import Sound from "./hud/Sound";
 import Tags from "./hud/Tags";
 import Talk from "./hud/Talk";
+import Unavailable from "./hud/Unavailable";
 import Wardrobe from "./hud/Wardrobe";
-import { plain, recallLook, rememberLook, type Look } from "./model/look";
-import {
-  recallAlone,
-  recallName,
-  rememberAlone,
-  rememberName,
-} from "./model/names";
 import { doors, furnish, phone, type Exhibit } from "./model/rooms";
 import type { Act } from "./model/script";
-import { recall, remember, type Secret } from "./model/secrets";
+import type { Secret } from "./model/secrets";
 import { heightAt } from "./model/terrain";
 import { villages, worldName } from "./model/villages";
 import { openSide } from "./model/walking";
@@ -70,17 +66,10 @@ export default function Worlds({ content }: { content: Content }) {
   const [climbing, setClimbing] = useState(false);
   const [moved, setMoved] = useState(false);
   const [sent, setSent] = useState(0);
-  const [found, setFound] = useState<Secret[]>([]);
-  const [look, setLook] = useState<Look>(plain);
-  const [name, setName] = useState("");
-  const [refused, setRefused] = useState(false);
-  const [alone, setAlone] = useState(true);
   /** The hidden thing that was found a moment ago. */
   const [news, setNews] = useFleeting<Secret>(9000);
-  const [touch, setTouch] = useState(false);
-  const [letters, setLetters] = useState("W A S D");
   const [failed, setFailed] = useState(false);
-  const [awake, setAwake] = useState(true);
+  const { touch, letters, awake } = useDevice();
   const root = useRef<HTMLElement>(null);
   /** The ways to follow, while their post is near. */
   const ways = useRef<HTMLElement>(null);
@@ -139,6 +128,14 @@ export default function Worlds({ content }: { content: Content }) {
   const { stage, world, route, place, opening, leaving, dawn } = journey;
   const { busyRef, veilRef, rideRef } = journey;
   const { go, enter, leave } = journey;
+  // In a fall the others already see where it leads.
+  const bound = route[1];
+  const here = bound !== "gate" && place ? `${bound}/${place}` : bound;
+  const { found, look, identity, wear, keep } = useVisitor({
+    place: here,
+    here: !failed && dawn !== "wait",
+    awake,
+  });
 
   const { items: posts } = useFeed<MediumPost>("/api/medium", "posts");
   const { items: videos } = useFeed<GameplayVideo>("/api/youtube", "videos");
@@ -196,17 +193,12 @@ export default function Worlds({ content }: { content: Content }) {
       stand: [x, z],
       reach: 0,
     });
-    const turn = side - rig.facing;
     gsap.to(rig, {
-      facing: rig.facing + Math.atan2(Math.sin(turn), Math.cos(turn)),
+      facing: rig.facing + shortest(side - rig.facing),
       duration: reduced ? 0 : 0.9,
       ease: "power2.out",
     });
   }, [busyRef, world, place, view, reduced]);
-  const wear = useCallback((next: Look) => {
-    setLook(next);
-    rememberLook(next);
-  }, []);
   const close = useCallback(() => {
     cue("back");
     setFocus(null);
@@ -216,12 +208,7 @@ export default function Worlds({ content }: { content: Content }) {
   }, [lock]);
   const find = useCallback(
     (secret: Secret) => {
-      const all = [...found, secret];
-      setFound(all);
-      remember(all);
-      // Whatever is found is put on, even by somebody who took one off before.
-      if (secret === "mask" || secret === "sword")
-        wear({ ...look, [secret]: true });
+      keep(secret);
       // The stone falls apart first, then it is spoken of.
       gsap.delayedCall(secret === "stone" ? 1.7 : 0.2, () => setNews(secret));
       rig.goal = null;
@@ -233,7 +220,7 @@ export default function Worlds({ content }: { content: Content }) {
           { cut: 0, duration: 1.3, ease: "power2.inOut" }
         );
     },
-    [found, look, wear, setNews]
+    [keep, setNews]
   );
   // Whoever stands at a door will open it, so the room is on its way already.
   useEffect(() => {
@@ -252,23 +239,7 @@ export default function Worlds({ content }: { content: Content }) {
     // Several ways to go: the key only brings them within reach of Tab.
     if (exhibit.links)
       return ways.current?.querySelector<HTMLElement>("a, button")?.focus();
-    if (exhibit.id === "cat") {
-      // Close enough for a hand, then down on one knee.
-      const [x, z] = exhibit.stand;
-      const away = Math.hypot(rig.player.x - x, rig.player.z - z) || 1;
-      rig.petting = 3.4;
-      if (away > 0.85)
-        rig.goal = [
-          x + ((rig.player.x - x) / away) * 0.7,
-          z + ((rig.player.z - z) / away) * 0.7,
-        ];
-      // Seen from the side, so nobody stands in front of the cat.
-      const toCat = Math.atan2(x - rig.player.x, rig.player.z - z);
-      const across = Math.sin(rig.yaw - toCat) < 0 ? -1.15 : 1.15;
-      rig.goalYaw = toCat + across;
-      rig.looked = 99;
-      return;
-    }
+    if (exhibit.id === "cat") return petCat(exhibit.stand);
     if (!exhibit.secret) return view(exhibit);
     if (!exhibit.needs || found.includes(exhibit.needs)) find(exhibit.secret);
   }, [busyRef, near, enter, view, find, found]);
@@ -318,69 +289,7 @@ export default function Worlds({ content }: { content: Content }) {
     placePlayer();
     Object.assign(rig, { dive: 0, aim: 0, intro: 0, lift: 0, fall: 0 });
     Object.assign(rig, { tunnel: 0, exit: 0, pull: 0, sink: null });
-    const visibility = () => setAwake(!document.hidden);
-    const frame = requestAnimationFrame(() => {
-      setTouch(window.matchMedia("(pointer: coarse)").matches);
-      setFound(recall());
-      setLook(recallLook());
-      setName(recallName());
-      setAlone(recallAlone());
-      // The same four keys have other names on a French or Moroccan keyboard.
-      const { keyboard } = navigator as Navigator & {
-        keyboard?: { getLayoutMap(): Promise<Map<string, string>> };
-      };
-      void keyboard
-        ?.getLayoutMap()
-        .then((map) =>
-          setLetters(
-            ["KeyW", "KeyA", "KeyS", "KeyD"]
-              .map((code) => map.get(code)?.toUpperCase() ?? code.slice(3))
-              .join(" ")
-          )
-        )
-        .catch(() => {});
-    });
-    document.addEventListener("visibilitychange", visibility);
-    return () => {
-      cancelAnimationFrame(frame);
-      document.removeEventListener("visibilitychange", visibility);
-    };
   }, []);
-
-  // In a fall the others already see where it leads.
-  const bound = route[1];
-  const here = bound !== "gate" && place ? `${bound}/${place}` : bound;
-  /** The server has the last word, because everybody reads it. */
-  const named = useCallback((given: string) => {
-    setName(rememberName(given));
-    setRefused(true);
-  }, []);
-  useAppearance(
-    {
-      name,
-      place: here,
-      look: {
-        ...look,
-        mask: look.mask && found.includes("mask"),
-        sword: look.sword && found.includes("sword"),
-      },
-    },
-    { on: !alone && !failed && dawn !== "wait", awake },
-    named
-  );
-  const identity: Identity = {
-    name,
-    refused,
-    alone,
-    onName: (next) => {
-      setRefused(false);
-      setName(rememberName(next));
-    },
-    onAlone: (next) => {
-      setAlone(next);
-      rememberAlone(next);
-    },
-  };
 
   useControls(
     { stage, world, place, focus, near, off: failed },
@@ -408,18 +317,7 @@ export default function Worlds({ content }: { content: Content }) {
     }
   );
 
-  if (failed)
-    return (
-      <section className="worlds worlds-plain">
-        <h1>Anas Masti</h1>
-        <p>
-          The 3D worlds could not be loaded. Try again, or read the pages
-          instead.
-        </p>
-        <button onClick={() => window.location.reload()}>Try again</button>
-        <Pages />
-      </section>
-    );
+  if (failed) return <Unavailable />;
 
   const offer = world && !focus && !leaving ? offerFor(near, found) : null;
   const hint = hintFor({
@@ -523,10 +421,10 @@ export default function Worlds({ content }: { content: Content }) {
                 else go(to);
               }}
             />
-            {dawn !== "wait" && name && (
+            {dawn !== "wait" && identity.name && (
               <>
                 {!leaving && <Callsign {...identity} />}
-                <Ships name={name} dye={look.dye} motion={!reduced} />
+                <Ships name={identity.name} dye={look.dye} motion={!reduced} />
               </>
             )}
           </>
@@ -574,22 +472,16 @@ export default function Worlds({ content }: { content: Content }) {
                 <MiniMap world={world} village={area} onVisit={visit} />
               </>
             )}
-            <AnimatePresence mode="wait">
-              {area >= 0 && !focus && !leaving && (
-                <motion.p
-                  key={`${place ?? "out"} ${area}`}
-                  className="worlds-area"
-                  initial={{ opacity: 0, x: 30 }}
-                  animate={{ opacity: [0, 1, 1, 0], x: 0 }}
-                  transition={{
-                    opacity: { duration: 4.5, times: [0, 0.14, 0.8, 1] },
-                    x: { duration: 0.8 },
-                  }}
-                >
-                  {place === "dojo" ? "Dojo" : villages[world][area].name}
-                </motion.p>
-              )}
-            </AnimatePresence>
+            <Area
+              id={`${place ?? "out"} ${area}`}
+              name={
+                area < 0 || focus || leaving
+                  ? undefined
+                  : place === "dojo"
+                    ? "Dojo"
+                    : villages[world][area].name
+              }
+            />
             <AnimatePresence>
               {focus?.id === "look" ? (
                 <Wardrobe

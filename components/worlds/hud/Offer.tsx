@@ -5,7 +5,7 @@ import type { Badge } from "../model/villages";
 import type { Near } from "../scene/Explorer";
 
 /** What can be done where the visitor stands, as said to them. */
-export type Offer = {
+type Offer = {
   label: string;
   /** Only something to read: nothing happens here. */
   idle: boolean;

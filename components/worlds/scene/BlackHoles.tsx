@@ -22,6 +22,7 @@ import {
 } from "three";
 import { seeded } from "../../audio/synth";
 import { quality } from "../core/quality";
+import { clamp } from "../core/math";
 import { rig } from "../core/rig";
 import {
   enlarge,
@@ -377,7 +378,6 @@ function halton(index: number, base: number) {
   return sum - 0.5;
 }
 const smooth = (t: number) => t * t * (3 - 2 * t);
-const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
 /** The entrance: two black holes about to merge, feeding one fire. */
 export default function BlackHoles({

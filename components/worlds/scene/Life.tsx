@@ -14,15 +14,11 @@ import {
   type Points,
 } from "three";
 import { air, hazeGLSL, skyGLSL } from "../core/air";
+import { scatter } from "../core/math";
 import { rig } from "../core/rig";
 import { portalAt } from "./Sky";
 import Shader from "./Shader";
 
-// A fixed scatter, so every visit draws the same air.
-export const scatter = (n: number) => {
-  const value = Math.sin(n * 127.1) * 43758.5453;
-  return value - Math.floor(value);
-};
 function useScatter(count: number) {
   const geometry = useMemo(() => {
     const seeds = new Float32Array(count * 4).map((_, i) => scatter(i + 1));
@@ -36,6 +32,15 @@ function useScatter(count: number) {
   }, [count]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   return geometry;
+}
+
+/** Points are measured in pixels, so they grow with the picture. */
+function useScale() {
+  const scale = useMemo(() => ({ value: 1 }), []);
+  useFrame(({ size, viewport }) => {
+    scale.value = size.height * viewport.dpr;
+  });
+  return scale;
 }
 
 const softPoint = `
@@ -60,22 +65,19 @@ export function Dust({
   wind: [number, number, number];
 }) {
   const geometry = useScatter(count);
+  const uScale = useScale();
   const uniforms = useMemo(
     () => ({
       ...air,
       uColor: { value: new Color(color) },
       uWind: { value: new Vector3(...wind) },
-      uScale: { value: 1 },
+      uScale,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fixed for the life of a world
     []
   );
-  const points = useRef<Points>(null);
-  useFrame(({ size, viewport }) => {
-    uniforms.uScale.value = size.height * viewport.dpr;
-  });
   return (
-    <points ref={points} geometry={geometry} frustumCulled={false}>
+    <points geometry={geometry} frustumCulled={false}>
       <Shader
         uniforms={uniforms}
         transparent
@@ -121,13 +123,14 @@ export function Steps({
 }) {
   const geometry = useScatter(puffs);
   const last = useRef({ far: 0, slot: 0, x: 0, z: 0 });
+  const uScale = useScale();
   const uniforms = useMemo(
     () => ({
       uTime: air.uTime,
       uColor: { value: new Color(color) },
-      uScale: { value: 1 },
+      uScale,
     }),
-    [color]
+    [color, uScale]
   );
   const born = useMemo(
     () => new BufferAttribute(new Float32Array(puffs).fill(-99), 1),
@@ -136,8 +139,7 @@ export function Steps({
   useEffect(() => {
     geometry.setAttribute("aBorn", born);
   }, [geometry, born]);
-  useFrame(({ size, viewport }) => {
-    uniforms.uScale.value = size.height * viewport.dpr;
+  useFrame(() => {
     const step = last.current;
     const { player } = rig;
     step.far += Math.hypot(player.x - step.x, player.z - step.z);
@@ -199,13 +201,8 @@ export function Steam({ at }: { at: [number, number, number][] }) {
     spots.needsUpdate = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- pots stay where they are
   }, [geometry]);
-  const uniforms = useMemo(
-    () => ({ uTime: air.uTime, uScale: { value: 1 } }),
-    []
-  );
-  useFrame(({ size, viewport }) => {
-    uniforms.uScale.value = size.height * viewport.dpr;
-  });
+  const uScale = useScale();
+  const uniforms = useMemo(() => ({ uTime: air.uTime, uScale }), [uScale]);
   return (
     <points geometry={geometry} frustumCulled={false}>
       <Shader
@@ -371,13 +368,8 @@ export function Fountain({
   count?: number;
 }) {
   const geometry = useScatter(count);
-  const uniforms = useMemo(
-    () => ({ uTime: air.uTime, uScale: { value: 1 } }),
-    []
-  );
-  useFrame(({ size, viewport }) => {
-    uniforms.uScale.value = size.height * viewport.dpr;
-  });
+  const uScale = useScale();
+  const uniforms = useMemo(() => ({ uTime: air.uTime, uScale }), [uScale]);
   return (
     <points geometry={geometry} position={at} frustumCulled={false}>
       <Shader
@@ -407,20 +399,20 @@ void main() {
 export function Stream({ from, to }: { from: string; to: string }) {
   const geometry = useScatter(900);
   const points = useRef<Points>(null);
+  const uScale = useScale();
   const uniforms = useMemo(
     () => ({
       uTime: air.uTime,
-      uScale: { value: 1 },
+      uScale,
       uFrom: { value: new Color(from) },
       uTo: { value: new Color(to) },
       uEnd: { value: new Vector3() },
     }),
-    [from, to]
+    [from, to, uScale]
   );
-  useFrame(({ camera, size, viewport }) => {
+  useFrame(({ camera, size }) => {
     points.current?.position.copy(camera.position);
     portalAt(uniforms.uEnd.value, size.width < size.height);
-    uniforms.uScale.value = size.height * viewport.dpr;
   });
   return (
     <points

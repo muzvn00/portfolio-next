@@ -5,7 +5,7 @@ import { houses, towers } from "./villages";
 type Reply = { say: string; to: string } | { say: string; act: Act };
 /** Through the door, on to the next village, or simply goodbye. */
 export type Act = "enter" | "next" | "bye";
-export type Line = { say: string; replies: Reply[] };
+type Line = { say: string; replies: Reply[] };
 
 /** Every conversation is written down here. Each starts at "hello". */
 export const talks: Record<World, Record<string, Record<string, Line>>> = {

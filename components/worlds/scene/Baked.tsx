@@ -11,6 +11,7 @@ import {
   ImageBitmapLoader,
   ShaderMaterial,
   type Mesh,
+  type Object3D,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { World } from "../../../lib/catalog/world";
@@ -36,6 +37,15 @@ const image = (name: string) =>
 
 export const useModel = (name: string) =>
   useLoader(GLTFLoader, model(name), withDraco);
+
+/** Most files hold a single shape. */
+export function firstMesh(scene: Object3D) {
+  let found: Mesh | undefined;
+  scene.traverse((object) => {
+    if ((object as Mesh).isMesh) found ??= object as Mesh;
+  });
+  return found!;
+}
 
 const opening: Record<World, string[]> = {
   anas: ["ground", "far", "about", "doors", "tiles"],
@@ -177,13 +187,7 @@ export default function Baked({
 } & Omit<ThreeElements["mesh"], "name">) {
   const { scene } = useModel(name);
   const map = useLoader(ImageBitmapLoader, image(name), asIs);
-  const geometry = useMemo(() => {
-    let found: Mesh | undefined;
-    scene.traverse((object) => {
-      if ((object as Mesh).isMesh) found ??= object as Mesh;
-    });
-    return found!.geometry;
-  }, [scene]);
+  const geometry = useMemo(() => firstMesh(scene).geometry, [scene]);
   const material = useMemo(
     () =>
       new ShaderMaterial({

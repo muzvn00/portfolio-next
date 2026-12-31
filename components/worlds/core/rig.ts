@@ -82,3 +82,19 @@ export function placePlayer(
   });
   rig.looked = 99;
 }
+
+/** Close enough to a cat for a hand, then down on one knee. */
+export function petCat([x, z]: Spot) {
+  const { player } = rig;
+  const away = Math.hypot(player.x - x, player.z - z) || 1;
+  rig.petting = 3.4;
+  if (away > 0.85)
+    rig.goal = [
+      x + ((player.x - x) / away) * 0.7,
+      z + ((player.z - z) / away) * 0.7,
+    ];
+  // Seen from the side, so nobody stands in front of the cat.
+  const toCat = Math.atan2(x - player.x, player.z - z);
+  rig.goalYaw = toCat + (Math.sin(rig.yaw - toCat) < 0 ? -1.15 : 1.15);
+  rig.looked = 99;
+}

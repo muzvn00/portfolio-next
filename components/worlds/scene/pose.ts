@@ -1,17 +1,14 @@
 import type { Object3D } from "three";
+import { ease, shortest } from "../core/math";
 
 export type Joints = Record<string, Object3D | undefined>;
 
 export const turn = (object: Object3D | undefined, x: number, y = 0, z = 0) =>
   object?.rotation.set(x, y, z);
-export const ease = (rate: number, delta: number) =>
-  1 - Math.exp(-rate * delta);
-export const shortest = (angle: number) =>
-  Math.atan2(Math.sin(angle), Math.cos(angle));
 
 /** What a walk remembers from step to step. */
 export const makeGait = () => ({ phase: 0, run: 0, lean: 0, facing: 0 });
-export type Gait = ReturnType<typeof makeGait>;
+type Gait = ReturnType<typeof makeGait>;
 
 /**
  * One frame of standing, walking or running, for the visitor and for everybody
