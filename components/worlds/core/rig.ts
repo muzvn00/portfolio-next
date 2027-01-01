@@ -98,7 +98,3 @@ export function petCat([x, z]: Spot) {
   rig.goalYaw = toCat + (Math.sin(rig.yaw - toCat) < 0 ? -1.15 : 1.15);
   rig.looked = 99;
 }
-
-// Lets a script stand anywhere and take pictures. Not part of the published site.
-if (process.env.NODE_ENV !== "production" && typeof window !== "undefined")
-  Object.assign(window, { rig });

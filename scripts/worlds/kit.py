@@ -161,24 +161,6 @@ def camera(at, target, lens, fstop=None, focus=None):
     if fstop: c.dof.use_dof = True; c.dof.aperture_fstop = fstop; c.dof.focus_distance = (Vector(focus) - Vector(at)).length
     return o
 
-def glow_plane(path, at, size, power, cam, name='portal', roll=0.):
-    """A lensed black hole from the live shader, hung in the sky."""
-    m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); n = N(t)
-    tex = n('TexImage', image=bpy.data.images.load(str(path)))
-    uv = n('TexCoord').outputs['UV']; g = n('VectorMath', {0: uv, 1: (.5, .5, 0)}, operation='DISTANCE').outputs['Value']
-    fade = n.ramp(g, [(.22, (1, 1, 1)), (.48, (0, 0, 0))], 'EASE')
-    lum = n('RGBToBW', {0: tex.outputs[0]}).outputs[0]
-    core = n.ramp(g, [(.10, (1, 1, 1)), (.13, (0, 0, 0))])
-    a = n.math('MULTIPLY', n.math('MINIMUM', n.math('ADD', n.math('MULTIPLY', lum, 1.8), core), 1.), fade)
-    e = n('Emission', {'Color': tex.outputs[0], 'Strength': power})
-    mx = n('MixShader', {0: a, 1: n('BsdfTransparent').outputs[0], 2: e.outputs[0]})
-    out = n('OutputMaterial', {0: mx.outputs[0]})
-    me = mesh(name, [(-.5, -.5, 0), (.5, -.5, 0), (.5, .5, 0), (-.5, .5, 0)], [(0, 1, 2, 3)])
-    me.uv_layers.new(); [setattr(d, 'uv', c) for d, c in zip(me.uv_layers[0].data, [(0, 0), (1, 0), (1, 1), (0, 1)])]
-    o = obj(name, me, m, at, scale=(size, size, 1))
-    o.rotation_euler = (cam.location - Vector(at)).to_track_quat('Z', 'Y').to_euler(); o.rotation_euler.rotate_axis('Z', roll)
-    o.visible_shadow = False; return o
-
 def astronaut(at, yaw, accent, step=.22, s=1.):
     """The player: rounded suit, big helmet, backpack. Faces +Y before yaw."""
     before = set(bpy.data.objects)

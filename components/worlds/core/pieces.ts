@@ -51,11 +51,16 @@ function aside(shape: Shape): Promise<Cut> {
     const answer = ({ data }: MessageEvent<{ id: number; done: Cut }>) => {
       if (data.id !== id) return;
       own.removeEventListener("message", answer);
-      own.removeEventListener("error", reject);
+      own.removeEventListener("error", fail);
       resolve(data.done);
     };
+    const fail = () => {
+      // A broken worker never answers again, so the next shape gets a new one.
+      if (worker === own) worker = undefined;
+      reject(new Error("The worker that cuts shapes has stopped."));
+    };
     own.addEventListener("message", answer);
-    own.addEventListener("error", reject);
+    own.addEventListener("error", fail);
     own.postMessage({ ...shape, id });
   });
 }

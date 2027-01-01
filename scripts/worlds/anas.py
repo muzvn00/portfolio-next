@@ -219,7 +219,7 @@ def about():
     qarmud(G - 3.0, G + 3.0, fr - .02, 6.15, 1.0)
     for s in (-1, 1): plate(rect(-2.6, 2.6, .002, 5.2), [horseshoe(2.48, 2.5, z0=.003)], .05, stucco, (G, gy + s * .87, 0), bev=0)  # carved all around the arch
     for k, (deep, n_) in enumerate(((.16, 15), (.30, 14), (.44, 15))):  # a honeycomb of small niches carries the roof
-        w_ = 2.95 * 2 / 15; plate(rect(-2.95, 2.95, 0, .24), [[(p + (i - (n_ - 1) / 2) * w_, q) for p, q in horseshoe(w_ * .30, .05, n=8, z0=-.001 if k == 9 else .012)] for i in range(n_)], .14, trim, (G, fr - deep + .05, 5.30 + k * .24), bev=0); plate(rect(-2.95, 2.95, 0, .24), [], .02, stucco, (G, fr - deep + .12, 5.30 + k * .24), bev=0)
+        w_ = 2.95 * 2 / 15; plate(rect(-2.95, 2.95, 0, .24), [[(p + (i - (n_ - 1) / 2) * w_, q) for p, q in horseshoe(w_ * .30, .05, n=8, z0=.012)] for i in range(n_)], .14, trim, (G, fr - deep + .05, 5.30 + k * .24), bev=0); plate(rect(-2.95, 2.95, 0, .24), [], .02, stucco, (G, fr - deep + .12, 5.30 + k * .24), bev=0)
     for sx in (-1, 1):  # slender columns in the corners
         lathe([(.19, 0), (.19, .10), (.15, .14), (.17, .19), (.12, .25), (.105, 2.3), (.12, 2.95), (.15, 3.0), (.12, 3.05), (.13, 3.1), (.21, 3.34), (.23, 3.36), (.23, 3.46), (.19, 3.47), (.19, 3.6)], trim, (G + sx * 2.86, fr - .14, 0), 20)
         box((G + sx * 2.86, fr - .14, 4.43), (.36, .34, 1.68), stucco, 0)
