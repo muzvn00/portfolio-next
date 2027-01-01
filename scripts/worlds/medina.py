@@ -108,6 +108,7 @@ wallA = earthen('ochre wall', (.55, .27, .115), (.70, .385, .18))
 wallB = earthen('rose wall', (.47, .165, .10), (.60, .255, .16))
 wallC = earthen('pale wall', (.62, .455, .30), (.75, .585, .41))
 trim = earthen('lime trim', (.70, .59, .46), (.80, .71, .58))
+stucco = mat('carved stucco', (.74, .63, .49), .8)  # the page cuts the stars into it
 zel, zelw, floor_t = tiled('zellige', Z1, .9), tiled('zellige warm', Z2, .9), tiled('bejmat floor', image('bejmat', bejmat()), .42, .3)
 wood = cedar()
 teal = mat('painted teal', (.015, .13, .15), .5)
@@ -116,6 +117,9 @@ brass = mat('brass', (.72, .42, .13), .24, 1.)
 iron = mat('iron', (.05, .045, .045), .5, .8)
 voidm = mat('void', (.012, .008, .01), 1.)
 warm = mat('warm light', (1, .5, .2), emit=(1, .42, .13), power=11)
+# dark, because its own flame stands a hand away from it
+pierced = mat('pierced brass', (.040, .019, .006), .35)
+panes = [mat('pane %d' % i, (.1, .1, .1), .3, emit=c, power=p) for i, (c, p) in enumerate((((1, .05, .02), 1.8), ((1, .27, .05), 14), ((1, .15, .03), 3.2)))]
 window = mat('window light', (1, .5, .2), emit=(1, .40, .12), power=4.2)
 
 
@@ -178,6 +182,8 @@ def leaf_doors(x, y, z, w, spring, m, open_=28):
         for q in np.linspace(.14, .80, 5): box((w * .5, -.032, q * spring * 1.12), (w * .86, .012, .035), m, 0)
         for q in np.linspace(.21, .88, 5):
             for k in (.16, .39, .62, .85): rod((w * k, -.024, q * spring * 1.12 - .02), (w * k, -.05, q * spring * 1.12 - .02), .022, brass, 1e-4, seg=4)  # pyramid studs
+        star = [((.105 if i % 2 == 0 else .072) * w / .6 * math.cos(i / 16 * math.tau), (.105 if i % 2 == 0 else .072) * w / .6 * math.sin(i / 16 * math.tau)) for i in range(16)]
+        plate(star, [], .014, brass, (w * .47, -.040, spring * .775), bev=0)  # an eight-pointed boss on every leaf
         ring_ = tube([(w * .86 + .05 * math.cos(a), -.05, spring * .62 + .05 * math.sin(a)) for a in np.linspace(0, math.tau, 12, endpoint=False)], .009, brass, cyclic=True, res=1)
         e = bpy.data.objects.new('leaf', None); bpy.context.collection.objects.link(e)
         for o in set(bpy.data.objects) - before - {e}: o.parent = e
@@ -196,10 +202,12 @@ def putlogs(x0, x1, z0, z1, y):
 
 
 def frieze(x0, x1, y, z, s):
-    k = int((x1 - x0) / (s * 1.25))
-    st = (x1 - x0) / k
+    """A band of carved stucco in a lime frame, with one row of openings for the air."""
+    k = int((x1 - x0) / (s * 1.25)); st = (x1 - x0) / k; h = s * 4.3; lozenge = lambda r: [(0, -r), (r, 0), (0, r), (-r, 0)]
+    plate(rect(x0, x1, -h / 2, h / 2), [], .05, stucco, (0, y, z), bev=0)
+    for q in (-1, 1): box(((x0 + x1) / 2, y - .03, z + q * h / 2), (x1 - x0 + .10, .12, .11), trim, 0); box(((x0 + x1) / 2 + q * (x1 - x0) / 2, y - .03, z), (.11, .12, h), trim, 0)
     for i in range(k):
-        plate([(0, -s / 2), (s / 2, 0), (0, s / 2), (-s / 2, 0)], [], .05, voidm, (x0 + st * (i + .5), y, z), bev=0)
+        at = (x0 + st * (i + .5), y - .03, z); plate(lozenge(s * .56), [lozenge(s * .40)], .07, trim, at, bev=0); plate(lozenge(s * .41), [], .03, voidm, at, bev=0)
 
 
 def arched_window(x, y, z, w, h, lit=True):
@@ -232,13 +240,17 @@ def qarmud(x0, x1, y, z, depth=1.0, pitch=.42):
 def lantern(at, s=1., power=60, hang=0.):
     x, y, z = at
     if hang: rod((x, y, z + .42 * s), (x, y, z + .42 * s + hang), .008, iron, seg=6)
-    lathe([(a * s, b * s) for a, b in ((.015, .46), (.03, .40), (.10, .33), (.165, .24), (.175, .22))], brass, at, 8, smooth=False)
-    lathe([(a * s, b * s) for a, b in ((.175, .02), (.15, -.01), (.05, -.07), (.012, -.12))], brass, at, 8, smooth=False)
+    lathe([(a * s, b * s) for a, b in ((.015, .46), (.03, .41), (.05, .40), (.055, .385), (.10, .33), (.165, .25), (.190, .24), (.190, .22), (.165, .215))], pierced, at, 8, smooth=False)
+    lathe([(a * s, b * s) for a, b in ((.165, .025), (.190, .02), (.190, 0), (.15, -.02), (.05, -.07), (.035, -.075), (.012, -.12))], pierced, at, 8, smooth=False)
     pts = [(x + .168 * s * math.cos(k / 8 * math.tau), y + .168 * s * math.sin(k / 8 * math.tau)) for k in range(8)]
-    for px, py in pts: rod((px, py, z + .01 * s), (px, py, z + .23 * s), .011 * s, brass, seg=6)
-    for zz in (.08, .16): tube([(*p, z + zz * s) for p in pts], .007 * s, brass, cyclic=True, res=2)
-    lathe([(.12 * s, .02 * s), (.125 * s, .12 * s), (.12 * s, .22 * s)], warm, at, 12)
-    if power: light('POINT', (x, y, z + .1 * s), power, (1, .50, .20), .16 * s)
+    for px, py in pts: rod((px, py, z + .01 * s), (px, py, z + .23 * s), .011 * s, pierced, seg=6)
+    for zz in (.075, .165): tube([(*p, z + zz * s) for p in pts], .008 * s, pierced, cyclic=True, res=1)
+    # coloured glass: rubies below, honey where the flame is, dark amber on top
+    for m, a, b in zip(panes, (.02, .075, .165), (.075, .165, .22)): lathe([(.150 * s, a * s), (.150 * s, b * s)], m, at, 8, smooth=False)
+    for k in range(8):  # a thin cross in every window
+        a = (k + .5) / 8 * math.tau; r = .156 * s; c = Vector((x + r * .955 * math.cos(a), y + r * .955 * math.sin(a), z + .12 * s)); rod(c - Vector((0, 0, .045 * s)), c + Vector((0, 0, .045 * s)), .004 * s, pierced, seg=4)
+    ball((x, y, z + .47 * s), .022 * s, pierced, seg=8)
+    if power: light('POINT', (x, y, z + .1 * s), power, (1, .50, .20), .21 * s)
 
 
 def carpet(x, y, z, w, h, m, fold=.05):

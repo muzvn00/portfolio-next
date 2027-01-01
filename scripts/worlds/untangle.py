@@ -21,7 +21,7 @@ FOLDER, CHECK, ONLY = Path(ARGS[0]).resolve(), 'check' in ARGS, [a for a in ARGS
 
 
 def read(path):
-    """Triangles with everything the page needs: position, light and sway per corner."""
+    """Triangles with everything the page needs: position, light, make and normal per corner."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(path))
     found = [o for o in bpy.data.objects if o.type == 'MESH']
@@ -34,6 +34,7 @@ def read(path):
     parts = [co.reshape(-1, 3)[verts].astype(np.float64)]
     for layer in me.uv_layers:
         uv = np.empty(len(me.loops) * 2, np.float32); layer.data.foreach_get('uv', uv); parts.append(uv.reshape(-1, 2)[loops])
+    way = np.empty(len(me.loops) * 3, np.float32); me.corner_normals.foreach_get('vector', way); parts.append(way.reshape(-1, 3)[loops])
     return np.concatenate(parts, 1).reshape(n, 3, -1), verts.reshape(n, 3), len(me.uv_layers)
 
 
@@ -153,10 +154,11 @@ def write(tri, layers, path):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     me = bpy.data.meshes.new(path.stem); me.from_pydata(one.tolist(), [], faces.tolist())
     for k in range(layers): me.uv_layers.new(name=f'uv{k}').data.foreach_set('uv', flat[:, 3 + 2 * k:5 + 2 * k].ravel())
+    me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.normals_split_custom_set(flat[:, 3 + 2 * layers:6 + 2 * layers].tolist())
     o = bpy.data.objects.new(path.stem, me); bpy.context.scene.collection.objects.link(o); o.select_set(True)
-    # the same numbers as in bake.py, without normals: the light is baked, so the page never asks for them
-    bpy.ops.export_scene.gltf(filepath=str(path), export_format='GLB', use_selection=True, export_materials='NONE', export_normals=False, export_texcoords=True, export_extras=False,
-                              export_yup=True, export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=7, export_draco_position_quantization=15,
+    # the same numbers as in bake.py
+    bpy.ops.export_scene.gltf(filepath=str(path), export_format='GLB', use_selection=True, export_materials='NONE', export_normals=True, export_texcoords=True, export_extras=False,
+                              export_yup=True, export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=7, export_draco_position_quantization=15, export_draco_normal_quantization=8,
                               export_draco_texcoord_quantization=14)
     print('Saved', path.name, path.stat().st_size // 1024, 'KB', len(faces), 'triangles', flush=True)
 

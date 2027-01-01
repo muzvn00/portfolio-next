@@ -3,7 +3,9 @@ import { asset } from "../../../lib/asset";
 import { useFrame } from "@react-three/fiber";
 import { useTexture } from "@react-three/drei";
 import {
+  DoubleSide,
   InstancedBufferAttribute,
+  MeshStandardMaterial,
   Object3D,
   PlaneGeometry,
   SRGBColorSpace,
@@ -12,6 +14,7 @@ import {
   type WebGLProgramParametersWithUniforms,
 } from "three";
 import { air } from "../core/air";
+import { withRelief } from "../core/relief";
 import { rig } from "../core/rig";
 import { pathX, start, villages } from "../model/villages";
 
@@ -39,7 +42,7 @@ export default function Rugs() {
     }
   ) as Texture[];
   const geometry = useMemo(() => {
-    const plane = new PlaneGeometry(wide, long, 12, 72);
+    const plane = new PlaneGeometry(wide, long, 6, 72);
     plane.rotateX(-Math.PI / 2);
     return plane;
   }, []);
@@ -128,6 +131,16 @@ function RugSet({
     );
     return own;
   }, [geometry, mine]);
+  const material = useMemo(() => {
+    const wool = new MeshStandardMaterial({
+      map: image,
+      roughness: 0.95,
+      side: DoubleSide,
+    });
+    wool.onBeforeCompile = bend;
+    return withRelief(wool, "cloth", 1.9, 0.6, "xz");
+  }, [image, bend]);
+  useEffect(() => () => material.dispose(), [material]);
   useEffect(() => {
     const dummy = new Object3D();
     mine.forEach((i, slot) => {
@@ -150,16 +163,9 @@ function RugSet({
   return (
     <instancedMesh
       ref={mesh}
-      args={[shape, undefined, mine.length]}
+      args={[shape, material, mine.length]}
       receiveShadow
       frustumCulled={false}
-    >
-      <meshStandardMaterial
-        map={image}
-        roughness={0.95}
-        side={2}
-        onBeforeCompile={bend}
-      />
-    </instancedMesh>
+    />
   );
 }
