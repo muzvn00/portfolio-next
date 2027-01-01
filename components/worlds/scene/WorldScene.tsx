@@ -7,6 +7,7 @@ import type { MediumPost } from "../../../lib/feeds/medium";
 import { air, lights, setAir } from "../core/air";
 import { isWeak } from "../core/power";
 import { rig } from "../core/rig";
+import { stuff } from "../core/stuff";
 import type { Look } from "../model/look";
 import type { Exhibit } from "../model/rooms";
 import type { Secret } from "../model/secrets";
@@ -106,7 +107,10 @@ export default function WorldScene({
   const torch = useRef<PointLight>(null);
   const frames = useRef(0);
   const warm = useRef(false);
-  useMemo(() => setAir(world), [world]);
+  useMemo(() => {
+    setAir(world);
+    stuff.uSun.value.copy(lights[world].from).normalize();
+  }, [world]);
 
   useFrame((state) => {
     const { player } = rig;

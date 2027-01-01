@@ -28,6 +28,13 @@ for (const file of await readdir(from)) {
       .toFile(new URL(`${name}.webp`, to).pathname.replace(/^\/(\w:)/, "$1"));
     continue;
   }
+  // The relief of stuff.py is one sheet for everybody: it is small enough.
+  if (name === "stuff") {
+    await image
+      .webp({ quality: 86, effort: 6, smartSubsample: true })
+      .toFile(new URL("stuff.webp", to).pathname.replace(/^\/(\w:)/, "$1"));
+    continue;
+  }
   const { width } = await image.metadata();
   const options = { quality: 82, effort: 6, smartSubsample: true };
   await image

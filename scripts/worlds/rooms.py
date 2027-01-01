@@ -38,6 +38,9 @@ def square(w, d, h, m, dado=zel, floor=None, ceiling=True):
         side = (w / 2 - 1.2)  # the fourth wall has the door
         for x, y, sx, sy in ((-w / 2 + .03, d / 2, .06, d), (w / 2 - .03, d / 2, .06, d), (0, d - .03, w, .06), (-1.2 - side / 2, .03, side, .06), (1.2 + side / 2, .03, side, .06)):
             box((x, y, .62), (sx, sy, 1.24), dado, 0); box((x, y, 1.29), (sx + .06, sy + .06, .10), wood, .012)
+    if h > 4:  # a band of carved stucco all around, under the ceiling
+        for x, y, sx, sy in ((-w / 2, d / 2, .06, d), (w / 2, d / 2, .06, d), (0, d, w, .06), (0, 0, w, .06)):
+            box((x, y, h - .66), (sx, sy, .56), stucco, 0); box((x, y, h - .97), (sx + .04, sy + .04, .07), trim, 0)
     if ceiling:
         box((0, d / 2, h + .12), (w, d, .12), wood, 0)
         for y in np.arange(.5, d, .74): box((0, y, h - .02), (w, .16, .22), wood, .015)
@@ -99,8 +102,9 @@ def about():
         for y in (3.6, 7.4):
             x = sx * 1.95  # the four columns of the court
             lathe([(.24, 0), (.24, .12), (.17, .2), (.15, .3), (.14, 3.1), (.18, 3.2), (.16, 3.28), (.3, 3.7), (.3, 3.8)], trim, (x, y, 0), 20)
-            box((x, y, 4.1), (.62, .62, .6), trim, .03); box((x, y, 4.75), (.46, .46, .9), plaster, .03)
-    for y in (3.6, 7.4): plate(rect(-1.75, 1.75, 3.8, h), [horseshoe(1.35, 3.2, z0=3.799)], .26, trim, (0, y, 0), bev=.01)
+            box((x, y, 4.1), (.62, .62, .6), trim, .03); box((x, y, 4.75), (.46, .46, .9), stucco, 0)
+    above = lambda w_, low: [(x, max(z, low + .001)) for x, z in horseshoe(w_, 3.2)]  # only the part of an arch over the capitals
+    for y in (3.6, 7.4): plate(rect(-1.75, 1.75, 3.8, h), [above(1.35, 3.8)], .26, trim, (0, y, 0), bev=0); plate(rect(-1.68, 1.68, 3.9, h - .05), [above(1.47, 3.9)], .30, stucco, (0, y, 0), bev=0)
     lathe([(1.0, 0), (1.0, .3), (1.1, .34), (1.1, .42), (.86, .42), (.84, .2), (.01, .2)], zel, (0, 5.5, 0), 8, smooth=False)
     lathe([(.001, .34), (.85, .34)], mat('still water', (.015, .12, .14), .1), (0, 5.5, 0), 32)
     lathe([(.001, .012), (1.72, .012), (1.75, 0)][::-1], zel, (0, 5.5, 0), 8, smooth=False)  # the only tiles on the floor
@@ -373,7 +377,7 @@ if PREVIEW:
         c.location = a; aim(c, b); render(OUT / f'room-{ROOM}-{i}.png')
     sys.exit()
 
-parts = [(n_, me, 'room') for n_, me, _ in realize()]
+parts = [(n_, me, 'room') for n_, me, _ in realize()]; drawn_by_page([me for _, me, _ in parts])
 for o in list(bpy.data.objects):
     if o.type != 'LIGHT': bpy.data.objects.remove(o)
 

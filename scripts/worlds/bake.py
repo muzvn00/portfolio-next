@@ -10,6 +10,32 @@ import time
 # and the dark violet shadows do not band. The page's shader undoes it.
 RANGE = 4.0
 
+# What each surface is made of, in the order of the pictures in stuff.py and of the
+# lists in components/worlds/core/stuff.ts. The last ones are drawn by the page itself.
+KINDS = ['plain', 'plaster', 'lime', 'carved', 'wood', 'brass', 'clay', 'rock', 'cloth', 'leather', 'paper', 'iron', 'sand', 'glaze', 'tile', 'warm tile', 'bricks']
+MADE_OF = dict(plaster='wall|plaster|dish', lime='lime trim', carved='carved stucco', wood='cedar|door|oak|wood|walnut|boards|trunk|bark', brass='brass|gold|gilt', clay='clay0|clay2|vat clay', rock='rock|stone|granite',
+               cloth='rug|cloth|wool|pouf|awning|canvas|velvet|straw|rope|tassel|djellaba|noren|cushion|carpet', leather='hide|leather|book |spine', paper='pages|paper', iron='iron|lattice|steel', sand='^sand$|spice',
+               glaze='water|dye|clay1|clay3|glaze|painted teal|bowl|silver', tile='^zellige$', bricks='bejmat floor')
+
+
+def kind(m):
+    import re
+    if not m or m.name == 'void': return 0
+    if m.name == 'zellige warm': return KINDS.index('warm tile')
+    b = m.node_tree and m.node_tree.nodes.get('Principled BSDF')
+    if b and b.inputs['Emission Strength'].default_value > 0: return 0  # it is a light
+    return next((KINDS.index(k) for k, names in MADE_OF.items() if re.search(names, m.name)), 0)
+
+
+def drawn_by_page(meshes):
+    """The page draws tiles itself, sharp at any distance. Their bake holds the light on one even colour: the mean of the pattern."""
+    for m in {m for me in meshes for m in me.materials if m and KINDS[kind(m)] in ('tile', 'warm tile', 'bricks')}:
+        t = m.node_tree; b = t.nodes['Principled BSDF']; img = next(n.image for n in t.nodes if n.type == 'TEX_IMAGE')
+        px = np.empty(img.size[0] * img.size[1] * 4, np.float32); img.pixels.foreach_get(px); mean = (px.reshape(-1, 4)[:, :3] ** 2.2).mean(0)
+        for k in ('Base Color', 'Normal'):
+            for link in list(b.inputs[k].links): t.links.remove(link)
+        b.inputs['Base Color'].default_value = (*map(float, mean), 1); print('mean of', m.name, mean.round(3).tolist())
+
 
 def realize(skip=()):
     """Applies every modifier, curve and instance. Returns plain world-space meshes."""
@@ -68,7 +94,7 @@ def normals(me):
 
 
 def build(name, picked, weight, sway=None):
-    verts, loops, starts, totals, mats, smooth, scaled, uvs, sways = [], [], [], [], [], [], [], [], []
+    verts, loops, starts, totals, mats, smooth, scaled, uvs, sways, unknown = [], [], [], [], [], [], [], [], [], set()
     slots, base, at = {}, 0, 0
     for (_, me, _), keep in picked:
         if not keep.any(): continue
@@ -86,7 +112,10 @@ def build(name, picked, weight, sway=None):
         used, li = np.unique(li, return_inverse=True); co, n = co[used], len(used); li = li.astype(np.int32)
         local = [slots.setdefault(m.name if m else '', len(slots)) for m in me.materials] or [slots.setdefault('', len(slots))]
         c = co.mean(0)
-        if sway: sways.append(sway(co)[li])
+        # what it is made of, how the grain runs, and a number so that no two planks are alike
+        kinds = np.array([kind(m) for m in me.materials] or [0], np.float32); unknown |= {m.name for m in me.materials if m and not kind(m)}
+        own = sway(co)[li] if sway else np.tile([(np.argmax(np.ptp(co, axis=0)) + .5) / 3, (len(sways) * .618) % 1], (len(li), 1))
+        sways.append(np.stack([own[:, 0], np.repeat(kinds[np.clip(mi, 0, len(kinds) - 1)], lt) + .05 + own[:, 1] * .9], 1))
         verts.append(co); scaled.append((co - c) * weight(c, np.ptp(co, axis=0)) + c); loops.append(li + base)
         starts.append(ls + at); totals.append(lt); smooth.append(sm); uvs.append(uv)
         mats.append(np.array(local, np.int32)[np.clip(mi, 0, len(local) - 1)])
@@ -103,7 +132,7 @@ def build(name, picked, weight, sway=None):
     me.update(calc_edges=True); me.validate()
     # the first layer keeps the drawn textures, the second receives the light
     me.uv_layers.new(name='draw').data.foreach_set('uv', np.concatenate(uvs))
-    if sway: me.uv_layers.new(name='sway').data.foreach_set('uv', np.concatenate(sways).astype(np.float32).ravel())
+    print(name, 'plain:', sorted(unknown)); me.uv_layers.new(name='sway').data.foreach_set('uv', np.concatenate(sways).astype(np.float32).ravel())
     o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o)
     if name.endswith(' back'): me.vertices.foreach_set('co', verts.ravel()); me.update()
     return o, verts
@@ -150,7 +179,8 @@ def denoise(px, size):
     full = np.ones((size, size, 4), np.float32); full[..., :3] = px
     src.pixels.foreach_set(full.ravel()); src.update()
     keep = bpy.context.window.scene if bpy.context.window else bpy.context.scene
-    tmp = HERE / '_noisy.exr'; done = HERE / '_clean.exr'
+    import os
+    tmp = HERE / f'_noisy{os.getpid()}.exr'; done = HERE / f'_clean{os.getpid()}.exr'  # two bakes may run at once
     src.filepath_raw = str(tmp); src.file_format = 'OPEN_EXR'; src.save()
     import subprocess, sys as _s
     code = f"""

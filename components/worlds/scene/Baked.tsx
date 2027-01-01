@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { use, useEffect, useMemo, useRef } from "react";
 import {
   useFrame,
   useLoader,
@@ -10,6 +10,7 @@ import {
   FrontSide,
   ImageBitmapLoader,
   ShaderMaterial,
+  type Group,
   type Mesh,
   type Object3D,
 } from "three";
@@ -19,7 +20,10 @@ import { asset } from "../../../lib/asset";
 import { createGltfLoader } from "../../../lib/gltf-loader";
 import { air, hazeGLSL, noiseGLSL, skyGLSL } from "../core/air";
 import { pack, queued } from "../core/pack";
+import { reach } from "../core/cut";
+import { inPieces, thin } from "../core/pieces";
 import { isWeak } from "../core/power";
+import { layStuff, loadStuff, stuff, stuffGLSL } from "../core/stuff";
 
 const folder = "/models/worlds/";
 const draco = createGltfLoader();
@@ -53,6 +57,7 @@ const opening: Record<World, string[]> = {
 };
 /** Fetches what a world needs for its first view, while the visitor still aims. */
 export function preloadWorld(world: World) {
+  if (world === "anas") loadStuff().catch(() => undefined);
   for (const name of opening[world]) {
     useLoader.preload(GLTFLoader, model(name), withDraco);
     useLoader.preload(ImageBitmapLoader, image(name), asIs);
@@ -75,16 +80,24 @@ const vertexShader = `
 attribute vec2 uv1;
 uniform float uTime, uSway;
 varying vec2 vUv; varying vec3 vWorld;
+#ifdef MADE
+varying vec2 vMade; varying vec3 vFacing;
+#endif
 void main() {
+  vec2 wind = uv1 * ${reach.toFixed(1)};
   vUv = uv;
+#ifdef MADE
+  // The file counts this number downwards from one.
+  vMade = vec2(wind.x, 1. - wind.y); vFacing = mat3(modelMatrix) * normal;
+#endif
   vec3 p = position;
   if (uSway > 0.) {
-    // uv1.x says how far the wind may push, uv1.y keeps neighbours out of step.
+    // wind.x says how far the wind may push, the rest of wind.y keeps neighbours out of step.
     float gust = .55 + .45 * sin(uTime * .5 + p.x * .15);
-    float t = uTime * 1.7 + uv1.y * 40.;
-    p.x += uv1.x * (sin(t) * .10 + .12) * gust + uv1.x * sin(t * 2.7 + p.y * 2.4 + p.x * 3.) * .045;
-    p.z += uv1.x * (sin(t * .8 + p.y * 1.9 + p.x * 2.2) * .13 + sin(t * 3.1 + p.x * 6.) * .03) * gust;
-    p.y += uv1.x * sin(t * 2.2 + p.x * 2. + p.z * 2.) * .03;
+    float t = uTime * 1.7 + fract(wind.y) * 40.;
+    p.x += wind.x * (sin(t) * .10 + .12) * gust + wind.x * sin(t * 2.7 + p.y * 2.4 + p.x * 3.) * .045;
+    p.z += wind.x * (sin(t * .8 + p.y * 1.9 + p.x * 2.2) * .13 + sin(t * 3.1 + p.x * 6.) * .03) * gust;
+    p.y += wind.x * sin(t * 2.2 + p.x * 2. + p.z * 2.) * .03;
   }
   vec4 w = modelMatrix * vec4(p, 1.); vWorld = w.xyz;
   gl_Position = projectionMatrix * viewMatrix * w;
@@ -102,25 +115,8 @@ vec2 along(vec3 p) {
   vec3 n = abs(cross(dFdx(p), dFdy(p))) * vec3(1., 1.12, .89);
   return n.y > n.x && n.y > n.z ? p.xz : n.x > n.z ? p.zy : p.xy;
 }
-#ifdef TILES
-float star(vec2 q, float r) { q = abs(q); return min(max(q.x, q.y) - r, (q.x + q.y) * .7071 - r); }
-// The eight-pointed stars of scripts/worlds/medina.py, with a soft edge one pixel wide.
-vec3 zellige(vec2 p) {
-  vec2 cell = floor(p), q = fract(p) - .5;
-  float w = max(fwidth(p.x), fwidth(p.y)) * .7 + .002;
-  float d = star(q, .345), d2 = star(q, .22), d3 = star(q, .15), cd = star(fract(q) - .5, .115);
-  vec3 cream = vec3(.72, .66, .54), ochre = vec3(.62, .30, .07);
-  vec3 c = mix(mod(cell.x + cell.y, 2.) < .5 ? vec3(.02, .19, .24) : vec3(.03, .11, .30), cream, smoothstep(-w, w, d));
-  c = mix(cream, c, smoothstep(-w, w, d2));
-  c = mix(mod(cell.x * 2. + cell.y, 3.) < .5 ? ochre : vec3(.05, .26, .16), c, smoothstep(-w, w, d3));
-  c = mix(ochre, c, smoothstep(-w, w, cd));
-  c *= .9 + .2 * hash21(floor(p * 8.));
-  float g = min(min(abs(d), abs(d2)), min(abs(d3), abs(cd)));
-  if (d > 0.) g = min(g, min(abs(q.x), abs(q.y)));
-  c = mix(vec3(.30, .27, .24), c, smoothstep(.011 - w * .5, .011 + w * .5, g));
-  // Too far to tell the pieces apart: their mean.
-  return mix(c, vec3(.36, .33, .27), smoothstep(.18, .5, w));
-}
+#ifdef MADE
+${stuffGLSL}
 #endif
 void main() {
   vec3 c = texture2D(uMap, vUv).rgb; c = c * c * c * 4.;
@@ -129,16 +125,14 @@ void main() {
   if (bright > 1.) {
     float id = hash21(floor(vWorld.xz * .9) + floor(vWorld.y * .6));
     float t = uTime * (2. + id * 2.) + id * 60.;
-    c *= .86 + .2 * noise2(vec2(t, id * 9.)) + .06 * sin(t * 3.7);
+    c *= .94 + .05 * sin(t * 1.3 + id * 9.) * sin(t * .7) + .05 * sin(t * 3.7);
   }
   // No shadow is black under an open sky.
   c += uLift * (1. - min(1., bright * 4.));
   float far = distance(vWorld, cameraPosition);
-#ifdef TILES
-  // The bake holds the light on grey; the stars are cut here, crisp at any distance.
-  c *= 2. * zellige(along(vWorld) * 3.6);
-#endif
-#ifndef TILES
+#ifdef MADE
+  c = made(c, far);
+#else
   // Up close a texel is as big as a coin, so plaster, stone and wood get their grain here.
   if (uSway == 0. && far < 13. && bright < 1.) {
     vec2 s = along(vWorld), lean = vec2(.45, -.5);
@@ -152,7 +146,9 @@ void main() {
   c *= 1. + uTouchColor * pool * 1.5;
   if (uGround > 0.) {
     float close = 1. / (1. + far * far * .004);
+#ifndef MADE
     c *= 1. + (noise2(vWorld.xz * 34.) - .5) * .34 * close + (noise2(vWorld.xz * 9.) - .5) * .14;
+#endif
     // Grains of mica flash as the eye moves past them.
     vec2 cell = floor(vWorld.xz * 46.); float grain = hash21(cell);
     vec3 eye = normalize(cameraPosition - vWorld);
@@ -175,51 +171,62 @@ const showing = new Map<string, number>();
 export default function Baked({
   name,
   ground = false,
-  sway = false,
-  tiles = false,
+  sway,
   ...props
 }: {
   name: string;
   ground?: boolean;
+  /** Only for what the wind can move: whether it blows. */
   sway?: boolean;
-  /** Draws zellige over the light, see scripts/worlds/anas.py. */
-  tiles?: boolean;
-} & Omit<ThreeElements["mesh"], "name">) {
+} & Omit<ThreeElements["group"], "name">) {
   const { scene } = useModel(name);
   const map = useLoader(ImageBitmapLoader, image(name), asIs);
   const geometry = useMemo(() => firstMesh(scene).geometry, [scene]);
+  // What the wind pushes may lean out of its own piece.
+  const pieces = use(
+    inPieces(geometry, +(sway !== undefined), name === "wind")
+  );
+  useEffect(() => () => pieces.forEach((piece) => piece.dispose()), [pieces]);
+  /** Whether its surfaces say what they are made of, see core/stuff.ts. */
+  const own = "uv1" in geometry.attributes && "normal" in geometry.attributes;
   const material = useMemo(
     () =>
       new ShaderMaterial({
         vertexShader,
         fragmentShader,
-        defines: tiles ? { TILES: "" } : {},
+        defines: {
+          ...(own && { MADE: "" }),
+          ...(name.startsWith("room-") && { ROOM: "", TILES: "" }),
+          ...(name === "tiles" && { TILES: "" }),
+        },
         side: sway ? DoubleSide : FrontSide,
         uniforms: {
           ...air,
+          ...(own && stuff),
           uMap: { value: null },
-          uSway: { value: +sway },
+          uSway: { value: +!!sway },
           uGround: { value: +ground },
         },
       }),
-    [sway, ground, tiles]
+    [name, own, sway, ground]
   );
   useEffect(() => () => material.dispose(), [material]);
-  const mesh = useRef<Mesh>(null);
+  const group = useRef<Group>(null);
   const gl = useThree((state) => state.gl);
   useEffect(() => {
-    const own = mesh.current!;
+    const shown = group.current!;
     const { uMap } = material.uniforms;
     let current = true;
     showing.set(name, (showing.get(name) ?? 0) + 1);
-    own.visible = false;
+    shown.visible = false;
     void queued(async () => {
       if (!current) return;
       // The shader undoes the picture's own curve, see scripts/worlds/bake.py.
+      if (own) await layStuff(gl);
       const picture = await pack(gl, map, isWeak() ? 4 : 8);
       if (!current) return picture.dispose();
       uMap.value = picture;
-      own.visible = true;
+      shown.visible = true;
       // The card has its own copy now.
       map.close();
     });
@@ -236,14 +243,21 @@ export default function Baked({
         if (!showing.get(name)) useLoader.clear(ImageBitmapLoader, image(name));
       });
     };
-  }, [gl, material, map, name]);
+  }, [gl, material, map, name, own]);
   // Nearest first, the ground after the houses: what is hidden costs nothing.
   useFrame(({ camera }) => {
-    const { boundingSphere } = geometry;
-    if (!mesh.current || !boundingSphere) return;
-    const away =
-      camera.position.distanceTo(boundingSphere.center) / 1000 + +ground;
-    mesh.current.renderOrder = name === "far" ? 3 : away;
+    group.current?.children.forEach((piece, index) => {
+      const { center, radius } = pieces[index].boundingSphere!;
+      const away = camera.position.distanceTo(center) - radius;
+      piece.renderOrder = name === "far" ? 3 : away / 1000 + +ground;
+      thin(pieces[index], away);
+    });
   });
-  return <mesh ref={mesh} geometry={geometry} material={material} {...props} />;
+  return (
+    <group ref={group} {...props}>
+      {pieces.map((piece, index) => (
+        <mesh key={index} geometry={piece} material={material} />
+      ))}
+    </group>
+  );
 }

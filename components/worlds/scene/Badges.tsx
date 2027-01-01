@@ -1,9 +1,16 @@
 import { useEffect, useMemo, useRef } from "react";
-import { ExtrudeGeometry, MeshStandardMaterial, type Group } from "three";
+import {
+  ExtrudeGeometry,
+  LatheGeometry,
+  MeshStandardMaterial,
+  Vector2,
+  type Group,
+} from "three";
 import { useFrame } from "@react-three/fiber";
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
 import type { World } from "../../../lib/catalog/world";
 import { air } from "../core/air";
+import { withRelief } from "../core/relief";
 import { heightAt } from "../model/terrain";
 import { follow, type Badge } from "../model/villages";
 
@@ -19,6 +26,54 @@ const marks: Record<Badge["id"], string> = {
   discord:
     "M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z",
 };
+
+/** The foot of the post: eight-sided, stepped and waisted like a lantern's. */
+const foot = new LatheGeometry(
+  [
+    [0.001, 0.62],
+    [0.2, 0.62],
+    [0.24, 0.58],
+    [0.24, 0.53],
+    [0.29, 0.5],
+    [0.29, 0.44],
+    [0.26, 0.4],
+    [0.3, 0.14],
+    [0.38, 0.1],
+    [0.38, -0.1],
+  ]
+    .reverse()
+    .map(([r, y]) => new Vector2(r, y)),
+  8
+).toNonIndexed();
+foot.computeVertexNormals();
+
+/** What the post on the sand is made of. */
+const made = () => ({
+  stone: withRelief(
+    new MeshStandardMaterial({ color: "#d9a273", roughness: 0.85 }),
+    "plaster",
+    1.3,
+    0.7
+  ),
+  cut: withRelief(
+    new MeshStandardMaterial({ color: "#e2c39c", roughness: 0.75 }),
+    "carved",
+    2.6,
+    0.9
+  ),
+  glaze: new MeshStandardMaterial({ color: "#1f7f79", roughness: 0.18 }),
+  brass: withRelief(
+    new MeshStandardMaterial({
+      color: "#ffc256",
+      metalness: 1,
+      roughness: 0.24,
+      envMapIntensity: 1.3,
+    }),
+    "brass",
+    2.4,
+    0.6
+  ),
+});
 
 /** A mark cut 75 cm wide and a hand thick, its face toward +z. */
 function carve(id: Badge["id"]) {
@@ -59,16 +114,21 @@ export default function Badges({ world }: { world: World }) {
     () =>
       anas
         ? [
+            withRelief(
+              new MeshStandardMaterial({
+                color: "#ffc256",
+                metalness: 1,
+                roughness: 0.24,
+                envMapIntensity: 1.5,
+              }),
+              "brass",
+              3,
+              0.7
+            ),
             new MeshStandardMaterial({
-              color: "#ffc94a",
+              color: "#8f4f26",
               metalness: 1,
-              roughness: 0.22,
-              envMapIntensity: 1.5,
-            }),
-            new MeshStandardMaterial({
-              color: "#b06a38",
-              metalness: 1,
-              roughness: 0.38,
+              roughness: 0.34,
             }),
           ]
         : [
@@ -87,6 +147,13 @@ export default function Badges({ world }: { world: World }) {
     [anas]
   );
   useEffect(() => () => metal.forEach((one) => one.dispose()), [metal]);
+  const post = useMemo(() => (anas ? made() : null), [anas]);
+  useEffect(
+    () => () => {
+      if (post) Object.values(post).forEach((one) => one.dispose());
+    },
+    [post]
+  );
   const hung = useRef<(Group | null)[]>([]);
   const {
     at: [x, z],
@@ -108,27 +175,35 @@ export default function Badges({ world }: { world: World }) {
 
   return (
     <group position={[x, heightAt(world, x, z), z]} rotation-y={yaw}>
-      {anas ? (
+      {post ? (
         <>
-          <mesh position-y={0.3} castShadow receiveShadow>
-            <cylinderGeometry args={[0.3, 0.36, 0.6, 8]} />
-            <meshStandardMaterial color="#c98b58" roughness={0.92} />
+          <mesh
+            geometry={foot}
+            material={post.stone}
+            castShadow
+            receiveShadow
+          />
+          <mesh position-y={0.47} material={post.glaze}>
+            <cylinderGeometry args={[0.296, 0.296, 0.045, 8]} />
           </mesh>
-          <mesh position-y={0.5}>
-            <cylinderGeometry args={[0.31, 0.31, 0.08, 8]} />
-            <meshStandardMaterial color="#2f8a86" roughness={0.5} />
+          <mesh position={[0, 1.95, -0.16]} material={post.stone} castShadow>
+            <boxGeometry args={[0.2, 2.9, 0.15]} />
           </mesh>
-          <mesh position={[0, 1.95, -0.16]} castShadow>
-            <boxGeometry args={[0.18, 2.9, 0.14]} />
-            <meshStandardMaterial color="#c98b58" roughness={0.92} />
+          <mesh position={[0, 1.95, -0.082]} material={post.cut}>
+            <boxGeometry args={[0.13, 2.78, 0.02]} />
           </mesh>
-          <mesh position={[0, 3.5, -0.16]} castShadow>
-            <sphereGeometry args={[0.09, 16, 12]} />
-            <meshStandardMaterial
-              color="#ffc94a"
-              metalness={1}
-              roughness={0.22}
-            />
+          {[3.4, 3.44].map((y, i) => (
+            <mesh
+              key={y}
+              position={[0, y, -0.16]}
+              material={post.brass}
+              castShadow
+            >
+              <boxGeometry args={[0.25 - i * 0.06, 0.05, 0.2 - i * 0.06]} />
+            </mesh>
+          ))}
+          <mesh position={[0, 3.56, -0.16]} material={post.brass} castShadow>
+            <sphereGeometry args={[0.1, 24, 16]} />
           </mesh>
         </>
       ) : (

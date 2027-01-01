@@ -93,7 +93,7 @@ export default function Desert({
       <Baked name="far" />
       <Baked name="about" />
       <Baked name="doors" />
-      <Baked name="tiles" tiles />
+      <Baked name="tiles" />
       <Suspense fallback={null}>
         <Baked name="wind" sway={motion} />
         <Baked name="projects" />

@@ -65,7 +65,8 @@ def desert():
             v.append((x, y, z))
     n = len(xs)
     f = [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(len(ys) - 1) for i in range(n - 1)]
-    obj('ground', mesh('ground', v, f, True), sand)['group'] = 'ground'
+    dunes = obj('ground', mesh('ground', v, f, True), sand); dunes['group'] = 'ground'
+    mod(dunes, 'DECIMATE', ratio=.45)  # flat sand needs no grid; the crests keep theirs
     # the ring of mountains
     # around the whole valley: two straight sides and two round ends
     per, v = 560, []
@@ -173,7 +174,7 @@ def kasbah(x, y, w, h, m, tiles=zel):
     box((x, y, z + (h + .8) / 2), (w, w, h + .8), m, .06, taper=.84); box((x, y, z - .8), (w * .997, w * .997, 1.8), m, .02)  # the dune falls away behind it
     s = w * .105
     before = set(bpy.data.objects)
-    for k in range(3): frieze(x - half * .86, x + half * .86, face(top - .5 - k * s * 1.45), top - .5 - k * s * 1.45, s)
+    frieze(x - half * .86, x + half * .86, face(top - .5 - s * 1.45), top - .5 - s * 1.45, s)
     box((x, y, top - .5 - 3.4 * s * 1.45), (w * .89, w * .89, .12), trim, .02)
     box((x, y, top - .06), (w * .87, w * .87, .12), trim, .02)
     merlons(x - half, x + half, y - half + .16, top, m, w * .15, .26, bev=0)
@@ -216,8 +217,19 @@ def about():
     plate(rect(-2.8, 2.8, 0, 6.0), [rect(-2.6, 2.6, .001, 5.8)], .13, trim, (G, fr, 0), bev=.012)
     plate(rect(-2.6, 2.6, 5.2, 5.8), [], .05, zelw, (G, fr, 0), bev=0)
     qarmud(G - 3.0, G + 3.0, fr - .02, 6.15, 1.0)
+    for s in (-1, 1): plate(rect(-2.6, 2.6, .002, 5.2), [horseshoe(2.48, 2.5, z0=.003)], .05, stucco, (G, gy + s * .87, 0), bev=0)  # carved all around the arch
+    for k, (deep, n_) in enumerate(((.16, 15), (.30, 14), (.44, 15))):  # a honeycomb of small niches carries the roof
+        w_ = 2.95 * 2 / 15; plate(rect(-2.95, 2.95, 0, .24), [[(p + (i - (n_ - 1) / 2) * w_, q) for p, q in horseshoe(w_ * .30, .05, n=8, z0=-.001 if k == 9 else .012)] for i in range(n_)], .14, trim, (G, fr - deep + .05, 5.30 + k * .24), bev=0); plate(rect(-2.95, 2.95, 0, .24), [], .02, stucco, (G, fr - deep + .12, 5.30 + k * .24), bev=0)
+    for sx in (-1, 1):  # slender columns in the corners
+        lathe([(.19, 0), (.19, .10), (.15, .14), (.17, .19), (.12, .25), (.105, 2.3), (.12, 2.95), (.15, 3.0), (.12, 3.05), (.13, 3.1), (.21, 3.34), (.23, 3.36), (.23, 3.46), (.19, 3.47), (.19, 3.6)], trim, (G + sx * 2.86, fr - .14, 0), 20)
+        box((G + sx * 2.86, fr - .14, 4.43), (.36, .34, 1.68), stucco, 0)
     merlons(G - W2, G + W2, gy, HG, wallA)
     for sx in (-1, 1): plate([(0, 0), (1.62, 0), (1.62, 2.5), (1.5, 3.5), (1.05, 4.2), (.3, 4.62), (0, 4.7)], [], .11, wood, (G + sx * 1.74, gy + .85, .05), (math.pi / 2, 0, math.radians(90 - sx * 14)), .015)
+    for sx in (-1, 1):  # bosses and straps on both big leaves, on the side everybody passes
+        a = math.radians(90 - sx * 14); u = Vector((math.cos(a), math.sin(a), 0)); n_ = Vector((-sx * math.sin(a), sx * math.cos(a), 0)); o_ = Vector((G + sx * 1.74, gy + .85, .05)) + n_ * .06; e = (0, 0, a)
+        for q in (.45, 1.35, 2.25, 3.15): box(o_ + u * .78 + Vector((0, 0, q)), (1.36, .05, .10), wood, .01, e)
+        for q in (.45, .90, 1.35, 1.80, 2.25, 2.70, 3.15):
+            for p in np.linspace(.18, 1.38, 6): c = o_ + u * p + Vector((0, 0, q)) + n_ * .02; rod(c, c + n_ * .045, .035, brass, .006, seg=6)
     for tx, w, h, m in ((G - 4.95, 3.7, 8.9, wallB), (G + 5.0, 3.8, 8.0, wallA)): kasbah(tx, gy + .4, w, h, m)
     for x0, x1, hh, m in ((-40, -5.6, 4.4, wallA), (7.8, 40, 4.2, wallB)):
         box(((x0 + x1) / 2, gy + .9, hh / 2 - .6), (x1 - x0, 1.2, hh + 1.2), m, .05)
@@ -464,12 +476,9 @@ if 'preview' in ONLY:
 
 # ---------- bake ----------
 parts = realize()
-# Zellige outdoors is drawn by the page, sharp at any distance: its bake only holds the light that falls on it.
-glaze = mat('tile light', (.5, .5, .5), .3)
+drawn_by_page([me for _, me, _ in parts])
 for i, (name, me, g) in enumerate(parts):
-    if me.materials and all(m in (zel, zelw) for m in me.materials):
-        for k in range(len(me.materials)): me.materials[k] = glaze
-        parts[i] = (name, me, 'tiles')
+    if me.materials and all(m in (zel, zelw) for m in me.materials): parts[i] = (name, me, 'tiles')
 lamps = [o for o in bpy.data.objects if o.type == 'LIGHT']
 for o in list(bpy.data.objects):
     if o.type not in {'LIGHT'}: bpy.data.objects.remove(o)
@@ -485,6 +494,7 @@ def density(c, size):
     thin, long = size.min(), size.max()
     ring = .07 < size[1] < .25 and 1.3 < size[0] < 3.2 and 1.5 < size[2] < 3.2
     glow = size[1] < .035 and 1. < size[0] < 1.6  # hidden behind the view of its room
+    if thin < .2 and 1.2 < long < 3.4 and math.hypot(c[0] - GARDEN[0], c[1] - GARDEN[1]) < 6: return 5.  # the cloths of the garden, off the path but seen from a step away
     return near(c[0], c[1]) * (.2 if glow else .55 if c[2] > 7.5 and long < 4 else 9. if ring else 2.4 if thin < .2 and 1.2 < long < 3.4 else 1. if long > .3 else .6)
 
 
