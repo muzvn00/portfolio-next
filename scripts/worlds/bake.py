@@ -4,6 +4,8 @@ Every object is made real, sorted into a few groups, unwrapped with more texture
 where the visitor walks, and baked with Cycles. The browser only draws the result.
 """
 from kit import *
+import os
+import re
 import time
 
 # Baked light is stored as the cube root of light / RANGE: lamps keep their glare
@@ -19,7 +21,6 @@ MADE_OF = dict(plaster='wall|plaster|dish', lime='lime trim', carved='carved stu
 
 
 def kind(m):
-    import re
     if not m or m.name == 'void': return 0
     if m.name == 'zellige warm': return KINDS.index('warm tile')
     b = m.node_tree and m.node_tree.nodes.get('Principled BSDF')
@@ -179,7 +180,6 @@ def denoise(px, size):
     full = np.ones((size, size, 4), np.float32); full[..., :3] = px
     src.pixels.foreach_set(full.ravel()); src.update()
     keep = bpy.context.window.scene if bpy.context.window else bpy.context.scene
-    import os
     tmp = HERE / f'_noisy{os.getpid()}.exr'; done = HERE / f'_clean{os.getpid()}.exr'  # two bakes may run at once
     src.filepath_raw = str(tmp); src.file_format = 'OPEN_EXR'; src.save()
     import subprocess, sys as _s
